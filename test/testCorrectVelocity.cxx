@@ -50,6 +50,8 @@ struct CorrectVelocityTestSetup
                              const bool mhd_enabled,
                              const std::array<int, 3>& cell_counts,
                              const GhostExchangePlan& exchange_plan) :
+        ndim(ndim),
+        nmom(nmom),
         nc(cell_counts),
         size(static_cast<size_t>(nc[0]) * nc[1] * nc[2]),
         plan(exchange_plan),
@@ -149,8 +151,6 @@ void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchan
     REQUIRE(expected_outputs_file != nullptr);
 
     // Read in expected output velocities
-    std::vector<double> expected_delta_velocities_raw(ndim * size);
-    PackedVariables expected_delta_velocities(expected_delta_velocities_raw, ni, nj, nk);
     for (unsigned int axis = 0; axis < ndim; axis++)
     {
         for (int k = 0; k < nk; k++)
@@ -188,4 +188,77 @@ TEST_CASE("PhysicsBasedPreconditioner::correctVelocity roberts dynamo problem 1 
     checkAgainstRobertsDynamo(std::string(TEST_DATA_DIR) + "/velocity_correction_roberts_dynamo_" + std::to_string(num_ranks) +
                                   "rank_rank" + std::to_string(rank),
                               plan);
+}
+
+TEST_CASE(
+    "PhysicsBasedPreconditioner::correctVelocity sets the velocity delta to 0 on a solved negative domain boundary face only")
+{
+    int num_ranks;
+    MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
+    if (num_ranks != 4) { SKIP("Test requires exactly 4 ranks"); };
+
+    const std::array<int, 3> cell_counts                  = {8, 8, 16};
+    const DirectionalArray<BoundaryConditions> global_bcs = {BoundaryConditions::ZERO_DERIVATIVE,
+                                                             BoundaryConditions::ZERO_DERIVATIVE,
+                                                             BoundaryConditions::PERIODIC,
+                                                             BoundaryConditions::PERIODIC,
+                                                             BoundaryConditions::ZERO_DERIVATIVE,
+                                                             BoundaryConditions::ZERO_DERIVATIVE};
+    MPI_Comm communicator                                 = MpiTest::createCartesianTopology(global_bcs);
+    GhostExchangePlan plan(global_bcs, MpiTest::neighbours(communicator), communicator);
+
+    int my_rank;
+    MPI_Comm_rank(communicator, &my_rank);
+
+    CorrectVelocityTestSetup setup(3, 3, true, cell_counts, plan);
+
+    // Initialise problem
+    Array3DWithGhosts<double> sol_rho = setup.pbp.solution().singleVariableView(PhysicsBasedPreconditioner::n_rho());
+    sol_rho.fill(2.0);
+    std::vector<double> delta_pressure_raw(setup.size);
+    Array3D<double> delta_pressure(setup.nc[0], setup.nc[1], setup.nc[2], delta_pressure_raw);
+    delta_pressure.fill(3.0);
+    Array3DWithGhosts<double> delta_pressure_g(delta_pressure, plan);
+    delta_pressure_g.exchangeGhosts();
+    std::vector<double> actual_delta_velocities_raw(setup.nmom * setup.size);
+    PackedVariables actual_delta_velocities(actual_delta_velocities_raw, setup.nc[0], setup.nc[1], setup.nc[2]);
+    const double initial_vel_value = 1.0;
+    for (int vel_idx = 0; vel_idx < setup.nmom; vel_idx++)
+        actual_delta_velocities.singleVariableView(vel_idx).fill(initial_vel_value);
+
+    REQUIRE(actual_delta_velocities.numVariables() == setup.nmom);
+    setup.pbp.correctVelocity(delta_pressure_g, actual_delta_velocities);
+
+    for (unsigned int axis = 0; axis < setup.ndim; axis++)
+    {
+        for (int k = 0; k < setup.nc[2]; k++)
+        {
+            for (int j = 0; j < setup.nc[1]; j++)
+            {
+                for (int i = 0; i < setup.nc[0]; i++)
+                {
+                    // -ve x face
+                    if (axis == 0 && i == 0 && (my_rank == 0 || my_rank == 1))
+                    {
+                        CAPTURE(my_rank, i, j, k, axis);
+                        REQUIRE_THAT(actual_delta_velocities.singleVariableView(axis)(i, j, k),
+                                     Catch::Matchers::WithinRel(0.0, 1e-12));
+                    }
+                    // -ve k face
+                    else if (axis == 2 && k == 0)
+                    {
+                        CAPTURE(my_rank, i, j, k, axis);
+                        REQUIRE_THAT(actual_delta_velocities.singleVariableView(axis)(i, j, k),
+                                     Catch::Matchers::WithinRel(0.0, 1e-12));
+                    }
+                    else
+                    {
+                        // Constant pressure, therefore, no gradient and no velocity change
+                        REQUIRE_THAT(actual_delta_velocities.singleVariableView(axis)(i, j, k),
+                                     Catch::Matchers::WithinRel(initial_vel_value, 1e-12));
+                    }
+                }
+            }
+        }
+    }
 }
