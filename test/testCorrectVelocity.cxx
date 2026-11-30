@@ -12,7 +12,7 @@ struct CorrectVelocityTestSetup
     int ndim, nmom;
     std::array<int, 3> nc;
     size_t size;
-    GhostExchangePlan<double> plan;
+    GhostExchangePlan plan;
     std::vector<double> solution_raw;
     std::vector<double> solution_dPd_raw;
     std::vector<double> squared_sound_speed_raw;
@@ -49,7 +49,7 @@ struct CorrectVelocityTestSetup
                              const int nmom,
                              const bool mhd_enabled,
                              const std::array<int, 3>& cell_counts,
-                             const GhostExchangePlan<double>& exchange_plan) :
+                             const GhostExchangePlan& exchange_plan) :
         nc(cell_counts),
         size(static_cast<size_t>(nc[0]) * nc[1] * nc[2]),
         plan(exchange_plan),
@@ -80,7 +80,7 @@ struct CorrectVelocityTestSetup
  * @param[in] file_prefix - The prefix of the files containing inputs and expected outputs.
  * @param[in] plan - The ghost exchange plan required for the chosen number opf ranks (should be periodic in all directions).
  */
-void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchangePlan<double>& plan)
+void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchangePlan& plan)
 {
     FILE* inputs_file = fopen((file_prefix + "_inputs.dat").c_str(), "r");
     REQUIRE(inputs_file != nullptr);
