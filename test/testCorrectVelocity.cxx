@@ -1,7 +1,7 @@
 #include "Array3D.h"
 #include "Array3DWithGhosts.h"
 #include "fixtures/GhostExchangePlanTest.cxx"
-#include "fixtures/PhysicsBasedPreconditionerTest.cxx"
+#include "fixtures/MpiTest.cxx"
 #include "PackedVariables.h"
 #include "PhysicsBasedPreconditioner.h"
 #include <catch2/catch_test_macros.hpp>
@@ -90,14 +90,13 @@ void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchan
     unsigned int nmom = 3;
     bool use_mhd      = false;
     // The local dimensions change per rank and thus must be read from the file
-    std::array<int, 3> start, end;
-    REQUIRE(fscanf(inputs_file, " local slab %d %d %d %d %d %d", &start[0], &start[1], &start[2], &end[0], &end[1], &end[2]) ==
-            6);
-    Slab local_slab(start, end);
-    int ni = local_slab.extent(0);
-    int nj = local_slab.extent(1);
-    int nk = local_slab.extent(2);
-    CorrectVelocityTestSetup setup(ndim, nmom, use_mhd, end, plan);
+    std::array<int, 3> extent;
+    REQUIRE(fscanf(inputs_file, " local cells %d %d %d", &extent[0], &extent[1], &extent[2]) == 3);
+    int ni      = extent[0];
+    int nj      = extent[1];
+    int nk      = extent[2];
+    size_t size = ni * nj * nk;
+    CorrectVelocityTestSetup setup(ndim, nmom, use_mhd, extent, plan);
 
     // Read in solution density
     Array3DWithGhosts<double> sol_rho = setup.pbp.solution().singleVariableView(PhysicsBasedPreconditioner::n_rho());
@@ -119,7 +118,7 @@ void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchan
 
     // Read in delta pressure
     REQUIRE(fscanf(inputs_file, " Pressure delta") == 0);
-    std::vector<double> delta_pressure_raw(local_slab.volume());
+    std::vector<double> delta_pressure_raw(size);
     Array3D<double> delta_pressure(ni, nj, nk, delta_pressure_raw);
     for (int k = 0; k < nk; k++)
         for (int j = 0; j < nj; j++)
@@ -130,7 +129,7 @@ void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchan
     delta_pressure_g.exchangeGhosts();
 
     // Read in velocity starting state
-    std::vector<double> actual_delta_velocities_raw(ndim * local_slab.volume());
+    std::vector<double> actual_delta_velocities_raw(ndim * size);
     PackedVariables actual_delta_velocities(actual_delta_velocities_raw, ni, nj, nk);
     for (unsigned int axis = 0; axis < ndim; axis++)
     {
@@ -150,7 +149,7 @@ void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchan
     REQUIRE(expected_outputs_file != nullptr);
 
     // Read in expected output velocities
-    std::vector<double> expected_delta_velocities_raw(ndim * local_slab.volume());
+    std::vector<double> expected_delta_velocities_raw(ndim * size);
     PackedVariables expected_delta_velocities(expected_delta_velocities_raw, ni, nj, nk);
     for (unsigned int axis = 0; axis < ndim; axis++)
     {
@@ -162,8 +161,8 @@ void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchan
                 {
                     double expected_value;
                     REQUIRE(fscanf(expected_outputs_file, " %lf", &expected_value) == 1);
-                    CHECK_THAT(actual_delta_velocities.singleVariableView(axis)(i, j, k),
-                               Catch::Matchers::WithinRel(expected_value, 1e-12));
+                    REQUIRE_THAT(actual_delta_velocities.singleVariableView(axis)(i, j, k),
+                                 Catch::Matchers::WithinRel(expected_value, 1e-12));
                 }
             }
         }
@@ -176,8 +175,17 @@ TEST_CASE("PhysicsBasedPreconditioner::correctVelocity roberts dynamo problem 1 
 {
     int num_ranks;
     MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
-    if (num_ranks != 1) { SKIP("Test requires exactly 1 rank"); }
+    if (num_ranks != 1 && num_ranks != 4) { SKIP("Test requires exactly 1 or 4 ranks"); }
 
-    checkAgainstRobertsDynamo(std::string(TEST_DATA_DIR) + "/velocity_correction_roberts_dynamo_1rank_rank0",
-                              GhostExchangePlanTest::periodicPlan());
+    DirectionalArray<BoundaryConditions> global_bcs;
+    global_bcs.fill(BoundaryConditions::PERIODIC);
+    MPI_Comm communicator = MpiTest::createCartesianTopology(global_bcs);
+    GhostExchangePlan plan(global_bcs, MpiTest::neighbours(communicator), communicator);
+
+    int rank;
+    MPI_Comm_rank(communicator, &rank);
+
+    checkAgainstRobertsDynamo(std::string(TEST_DATA_DIR) + "/velocity_correction_roberts_dynamo_" + std::to_string(num_ranks) +
+                                  "rank_rank" + std::to_string(rank),
+                              plan);
 }
