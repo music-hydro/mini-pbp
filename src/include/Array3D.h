@@ -231,8 +231,11 @@ class Array3D
     {
         std::array<int, 3> start = m_slab.start();
         std::array<int, 3> end   = m_slab.end();
+
+        // Ensure we only loop over one cell width along the chosen axis.
         if (direction == Direction::NEGATIVE) end[axis] = 1;
         if (direction == Direction::POSITIVE) start[axis] = end[axis] - 1;
+
         for (int k = start[2]; k < end[2]; k++)
             for (int j = start[1]; j < end[1]; j++)
                 for (int i = start[0]; i < end[0]; i++)
