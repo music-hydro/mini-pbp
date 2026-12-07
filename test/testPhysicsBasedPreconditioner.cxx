@@ -17,7 +17,7 @@ TEST_CASE("PhysicsBasedPreconditioner::PhysicsBasedPreconditioner throws if solu
     Array3D<double> squared_sound_speed(n, n, n, squared_sound_speed_raw);
 
     REQUIRE_THROWS_WITH(
-        PhysicsBasedPreconditioner(1.0, 3, 3, false, {0.0, 0.0, 0.0}, solution, solution_dPd, squared_sound_speed),
+        PhysicsBasedPreconditioner(1.0, 3, 3, false, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed),
         Catch::Matchers::ContainsSubstring("Solution should contain exactly " +
                                            std::to_string(PhysicsBasedPreconditioner::num_sol_vars())));
 }
@@ -34,7 +34,7 @@ TEST_CASE("PhysicsBasedPreconditioner::PhysicsBasedPreconditioner throws if solu
     Array3D<double> squared_sound_speed(n, n, n, squared_sound_speed_raw);
 
     REQUIRE_THROWS_WITH(
-        PhysicsBasedPreconditioner(1.0, 3, 3, false, {0.0, 0.0, 0.0}, solution, solution_dPd, squared_sound_speed),
+        PhysicsBasedPreconditioner(1.0, 3, 3, false, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed),
         Catch::Matchers::ContainsSubstring("Solution gradients should contain exactly 2 variables"));
 }
 
@@ -61,7 +61,7 @@ TEST_CASE("PhysicsBasedPreconditioner::PhysicsBasedPreconditioner rejects invali
     })
     {
         REQUIRE_THROWS_WITH(
-            PhysicsBasedPreconditioner(1.0, ndim, nmom, false, {0.0, 0.0, 0.0}, solution, solution_dPd, squared_sound_speed),
+            PhysicsBasedPreconditioner(1.0, ndim, nmom, false, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed),
             Catch::Matchers::ContainsSubstring(expected_err));
     }
 }

@@ -24,7 +24,7 @@ class PhysicsBasedPreconditionerTest
     const int ndim = 3, nmom = 3;
     const bool use_mhd                      = false;
     double dt                               = 4.5228571428571410E-004;  // Taken from roberts dynamo
-    const std::array<double, 3> cell_widths = {0.0, 0.0, 0.0};          // Arbitrary as this isn't used in many places
+    const std::array<double, 3> cell_widths = {1.0, 1.0, 1.0};          // Arbitrary as this isn't used in many places
 
     /**
      * @brief Allocation the raw solution vectors with spacial indices `ni`, `nj` and `nk`.
