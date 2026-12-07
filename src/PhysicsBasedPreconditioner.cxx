@@ -267,7 +267,7 @@ void PhysicsBasedPreconditioner::conservedToPrimitive(const GhostExchangePlan& p
     }
 }
 
-void PhysicsBasedPreconditioner::correctVelocity(Array3DWithGhosts<double>& delta_pressure, PackedVariables delta_velocities)
+void PhysicsBasedPreconditioner::correctVelocity(Array3DWithGhosts<double>& delta_pressure, PackedVariables& delta_velocities)
 {
     // Verify the correct number of velocities have been provided
     if (delta_velocities.numVariables() != m_ndim)

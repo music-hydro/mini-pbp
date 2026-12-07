@@ -117,7 +117,7 @@ class PhysicsBasedPreconditioner
      * @param[in,out] delta_pressure - 3D View of the pressure delta with ghosts.
      * @param[out] delta_velocities - Packed view of velocity deltas to be corrected.
      */
-    void correctVelocity(Array3DWithGhosts<double>& delta_pressure, PackedVariables delta_velocities);
+    void correctVelocity(Array3DWithGhosts<double>& delta_pressure, PackedVariables& delta_velocities);
 
     /**
      * @brief Getter for the number of packed variables in the solution
