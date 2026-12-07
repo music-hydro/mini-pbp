@@ -33,7 +33,11 @@ struct CorrectVelocityTestSetup
                                       const int nmom,
                                       const bool mhd_enabled,
                                       const std::array<int, 3>& cell_counts) :
-        CorrectVelocityTestSetup(ndim, nmom, mhd_enabled, cell_counts, GhostExchangePlanTest::periodicPlan())
+        CorrectVelocityTestSetup(ndim,
+                                 nmom,
+                                 mhd_enabled,
+                                 cell_counts,
+                                 GhostExchangePlanTest::periodicPlan(Slab({0, 0, 0}, cell_counts)))
     {
     }
 
@@ -177,13 +181,29 @@ TEST_CASE("PhysicsBasedPreconditioner::correctVelocity roberts dynamo problem 1 
     MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
     if (num_ranks != 1 && num_ranks != 4) { SKIP("Test requires exactly 1 or 4 ranks"); }
 
+    // MUSIC splits the periodic 16^3 domain 2 x 2 x 1 with rank = 2 * (x block) + (y block), which is the order of a
+    // cartesian communicator of dims {2, 2, 1} without reordering
+    Slab global_domain({0, 0, 0}, {16, 16, 16});
+    std::array<int, 3> dims    = MpiTest::createCartesianDimensions();
+    std::array<int, 3> periods = {1, 1, 1};
+    MPI_Comm cartesian_communicator;
+    MPI_Cart_create(MPI_COMM_WORLD, 3, dims.data(), periods.data(), false, &cartesian_communicator);
+    int rank;
+    MPI_Comm_rank(cartesian_communicator, &rank);
+
+    DirectionalArray<int> neighbours;
+    for (int axis = 0; axis < 3; axis++)
+    {
+        MPI_Cart_shift(cartesian_communicator,
+                       axis,
+                       1,
+                       &neighbours.get(axis, Direction::NEGATIVE),
+                       &neighbours.get(axis, Direction::POSITIVE));
+    }
     DirectionalArray<BoundaryConditions> global_bcs;
     global_bcs.fill(BoundaryConditions::PERIODIC);
-    MPI_Comm communicator = MpiTest::createCartesianTopology(global_bcs);
-    GhostExchangePlan plan(global_bcs, MpiTest::neighbours(communicator), communicator);
 
-    int rank;
-    MPI_Comm_rank(communicator, &rank);
+    GhostExchangePlan plan(global_domain, global_bcs, neighbours, dims, cartesian_communicator);
 
     checkAgainstRobertsDynamo(std::string(TEST_DATA_DIR) + "/velocity_correction_roberts_dynamo_" + std::to_string(num_ranks) +
                                   "rank_rank" + std::to_string(rank),
@@ -197,15 +217,18 @@ TEST_CASE(
     MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
     if (num_ranks != 4) { SKIP("Test requires exactly 4 ranks"); };
 
-    const std::array<int, 3> cell_counts                  = {8, 8, 16};
+    const std::array<int, 3> cell_counts = {8, 8, 16};
+    Slab global_domain({0, 0, 0}, cell_counts);
     const DirectionalArray<BoundaryConditions> global_bcs = {BoundaryConditions::ZERO_DERIVATIVE,
                                                              BoundaryConditions::ZERO_DERIVATIVE,
                                                              BoundaryConditions::PERIODIC,
                                                              BoundaryConditions::PERIODIC,
                                                              BoundaryConditions::ZERO_DERIVATIVE,
                                                              BoundaryConditions::ZERO_DERIVATIVE};
-    MPI_Comm communicator                                 = MpiTest::createCartesianTopology(global_bcs);
-    GhostExchangePlan plan(global_bcs, MpiTest::neighbours(communicator), communicator);
+
+    std::array<int, 3> dims = MpiTest::createCartesianDimensions();
+    MPI_Comm communicator   = MpiTest::createCartesianTopology(dims, global_bcs);
+    GhostExchangePlan plan(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
 
     int my_rank;
     MPI_Comm_rank(communicator, &my_rank);
