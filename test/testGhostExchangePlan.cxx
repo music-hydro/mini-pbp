@@ -164,14 +164,14 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Verify local domain and bcs are cor
         }
     }
 
+    // Local boundary conditions
+    REQUIRE(expected_local_bcs == plan.localBoundaryConditions());
+
     CAPTURE(rank, num_ranks);
     for (unsigned int axis = 0; axis < 3; axis++)
     {
         // Local domain
         REQUIRE(expected_start[axis] == plan.localDomain().start(axis));
         REQUIRE(expected_end[axis] == plan.localDomain().end(axis));
-
-        // Local boundary conditions
-        REQUIRE(expected_local_bcs == plan.localBoundaryConditions());
     }
 }
