@@ -161,11 +161,11 @@ void PhysicsBasedPreconditioner::conservedToPrimitive(const GhostExchangePlan& p
     sol_rho.requireSameSlab(cv_rho, "solution rho and delta_conserved rho");
 
     // rho one cell beyond the rank, read by the face averages
-    sol_rho.exchangeGhosts();
+    sol_rho.beginGhostExchange();
 
     // Exchange ghost cells for the conserved density
     Array3DWithGhosts<double> delta_rho_g(cv_rho, plan);
-    delta_rho_g.exchangeGhosts();
+    delta_rho_g.beginGhostExchange();
 
     // Density
     Array3D<double> delta_primitive_rho = delta_primitive.singleVariableView(n_rho());
@@ -215,6 +215,10 @@ void PhysicsBasedPreconditioner::conservedToPrimitive(const GhostExchangePlan& p
             }
         }
     }
+
+    // Ensure ghost exchanges are complete before using halos
+    sol_rho.finaliseGhostExchange();
+    delta_rho_g.finaliseGhostExchange();
 
     // Velocity: each component lives on the faces along its own axis, so convert it over that component's own nodes
     // rather than over the cells slab, which may omit a solved boundary face. Averaging delta rho to the first face, or

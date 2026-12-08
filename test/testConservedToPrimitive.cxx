@@ -205,7 +205,11 @@ namespace
         }
         // Read the conserved rho halo values in the negative direction as this is the only direction we read from in conservedToPrimitive
         Array3DWithGhosts<double> delta_rho_g(setup.conserved.singleVariableView(setup.pbp.n_rho()), plan);
-        delta_rho_g.exchangeGhosts();  // Populate all halos to start with but negative ones will be overwritten shortly
+
+        // Populate all halos to start with but negative ones will be overwritten shortly
+        delta_rho_g.beginGhostExchange();
+        delta_rho_g.finaliseGhostExchange();
+
         for (unsigned int axis = 0; axis < 3; axis++)
         {
             unsigned int axis_read_from_file, halo_size;
