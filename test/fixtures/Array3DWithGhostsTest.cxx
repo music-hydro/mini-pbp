@@ -32,9 +32,6 @@ class Array3DWithGhostsTest : public MpiTest
     Array3DWithGhostsTest() :
         MpiTest()
     {
-        // Define the problem
-        int num_ranks;
-        MPI_Comm_size(m_cartesian_communicator, &num_ranks);
         // local sizes equal the global sizes divided by the number of ranks in each dimension
         unsigned int ni = m_global_domain_slab.end(0) / m_dimensions[0];
         unsigned int nj = m_global_domain_slab.end(1) / m_dimensions[1];

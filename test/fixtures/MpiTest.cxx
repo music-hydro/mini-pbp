@@ -79,7 +79,7 @@ class MpiTest
             periods[axis] = (int)(global_bcs.get(axis, Direction::NEGATIVE) == BoundaryConditions::PERIODIC);
 
         MPI_Comm cartesian_communicator;
-        MPI_Cart_create(MPI_COMM_WORLD, 3, dimensions.data(), periods.data(), true, &cartesian_communicator);
+        MPI_Cart_create(MPI_COMM_WORLD, 3, dimensions.data(), periods.data(), false, &cartesian_communicator);
         return cartesian_communicator;
     }
 

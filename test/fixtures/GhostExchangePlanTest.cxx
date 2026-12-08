@@ -19,6 +19,7 @@ class GhostExchangePlanTest : public MpiTest
     /**
      * @brief Create an arbitrary plan for tests which require one to exist but don't care about its state.
      *
+     * @param[in] global_domain - The global domain defining the cells for the entire problem.
      * @returns The arbitrary GhostExchangePlan
      */
     static GhostExchangePlan arbitraryPlan(const Slab& global_domain)
@@ -42,6 +43,8 @@ class GhostExchangePlanTest : public MpiTest
 
     /**
      * @brief Create an periodic plan for tests which require one to exist.
+     *
+     * @param[in] global_domain - The global domain defining the cells for the entire problem.
      *
      * @returns The periodic GhostExchangePlan
      */
