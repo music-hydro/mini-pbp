@@ -14,10 +14,11 @@ TEST_CASE_METHOD(MpiTest, "Array3DWithGhosts::neighbourCellPosition returns the 
     MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
     if (num_ranks != 4) { SKIP("Test requires exactly 4 ranks"); }
 
+    const std::array<int, 3> global_start {11, 23, 37};
     std::array<int, 3> global_end;
     for (unsigned int axis = 0; axis < 3; ++axis)
-        global_end[axis] = 2 * m_dimensions[axis];
-    Slab global_slab({0, 0, 0}, global_end);
+        global_end[axis] = global_start[axis] + 2 * m_dimensions[axis];
+    Slab global_slab(global_start, global_end);
     DirectionalArray<BoundaryConditions> global_bcs {
         {BoundaryConditions::ZERO_DERIVATIVE,
          BoundaryConditions::ZERO_DERIVATIVE,

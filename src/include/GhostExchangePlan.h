@@ -86,10 +86,15 @@ class GhostExchangePlan
     {
         std::array<int, 3> position = {localDomain().start(0) + i, localDomain().start(1) + j, localDomain().start(2) + k};
         position[axis]              = direction == Direction::NEGATIVE ? position[axis] - 1 : position[axis] + 1;
+        const int global_start      = globalDomain().start(axis);
+        const int global_end        = globalDomain().end(axis);
         int n                       = globalDomain().extent(axis);
         if (globalBoundaryConditions().get(axis, direction) == BoundaryConditions::PERIODIC)
-            position[axis] = ((position[axis] % n) + n) % n;
-        else if (position[axis] < globalDomain().start(axis) || position[axis] >= n)
+        {
+            const int offset = position[axis] - global_start;
+            position[axis]   = global_start + ((offset % n) + n) % n;
+        }
+        else if (position[axis] < global_start || position[axis] >= global_end)
             position[axis] = -1;
         return position;
     }
