@@ -210,11 +210,6 @@ class GhostExchangePlan
      *
      * @details This is defined as a static function to ensure the correct state is used to determine the local boundary conditions.
      *
-     * @param[in] communicator - The MPI communicator for the current problem.
-     * @param[in] communicator_dimensions - The cartesian dimensions of the current MPI communicator topology.
-     * @param[in] global_bcs - The boundary conditions for the entire problem.
-     * @param[in] neighbours - The neighbouring ranks for this MPI rank.
-     *
      * @returns The boundary conditions for the local domain for the current rank.
      */
     DirectionalArray<BoundaryConditions> determineLocalBCs()
