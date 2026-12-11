@@ -6,8 +6,7 @@
 #include <string>
 
 TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
-                 "PhysicsBasedPreconditioner::reconstructEnergyDelta trivial ones to check pointers remain unchanged",
-                 "[prec_nvar]")
+                 "PhysicsBasedPreconditioner::reconstructEnergyDelta trivial ones to check pointers remain unchanged")
 {
     // Define the problem
     int n    = 3;
@@ -15,7 +14,6 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
 
     // Allocate a 1D array equal to the size of a 3D array
     std::vector<double> preconditioned_delta_pressure_raw(size);
-    std::vector<double> preconditioned_delta_energy_raw(size);
     std::vector<double> dp_rhs_press_raw(size);
     std::vector<double> delta_energy_raw(size);
     std::vector<double> expected_energy(size);
@@ -26,7 +24,6 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     for (int i = 0; i < size; i++)
     {
         preconditioned_delta_pressure_raw[i] = 1;
-        preconditioned_delta_energy_raw[i]   = 1;
         dp_rhs_press_raw[i]                  = 1;
         delta_energy_raw[i]                  = 1;
         expected_energy[i]                   = 1;
@@ -42,23 +39,12 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     }
 
     Array3D<double> preconditioned_delta_pressure(n, n, n, preconditioned_delta_pressure_raw);
-    Array3D<double> preconditioned_delta_energy(n, n, n, preconditioned_delta_energy_raw);
     Array3D<double> dp_rhs_press(n, n, n, dp_rhs_press_raw);
     Array3D<double> delta_energy(n, n, n, delta_energy_raw);
 
-    int prec_nvar = 0;
-    SECTION("prec_nvar == 1")
-    { prec_nvar = 1; }
-    SECTION("prec_nvar == 2")
-    { prec_nvar = 2; }
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
-    REQUIRE(prec_nvar != 0);
-
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
-
-    REQUIRE_NOTHROW(
-        pbp.reconstructEnergyDelta(preconditioned_delta_pressure, preconditioned_delta_energy, dp_rhs_press, delta_energy));
+    REQUIRE_NOTHROW(pbp.reconstructEnergyDelta(preconditioned_delta_pressure, dp_rhs_press, delta_energy));
 
     PackedVariablesWithGhosts new_solution = pbp.solution();
 
@@ -81,8 +67,6 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
                 // delta_prec
                 REQUIRE(preconditioned_delta_pressure(i, j, k) == preconditioned_delta_pressure_raw[counter]);
                 REQUIRE(&preconditioned_delta_pressure(i, j, k) == &preconditioned_delta_pressure_raw[counter]);
-                REQUIRE(preconditioned_delta_energy(i, j, k) == preconditioned_delta_energy_raw[counter]);
-                REQUIRE(&preconditioned_delta_energy(i, j, k) == &preconditioned_delta_energy_raw[counter]);
 
                 // solution
                 REQUIRE(solution_press(i, j, k) == (*solution_raw)[counter + size * n_pressure]);
@@ -108,74 +92,6 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     }
 }
 
-TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
-                 "PhysicsBasedPreconditioner::reconstructEnergyDelta simple copy for prec_nvar == 2")
-{
-    // Define the problem
-    int n    = 3;
-    int size = n * n * n;
-
-    // Allocate a 1D array equal to the size of a 3D array
-    std::vector<double> preconditioned_delta_pressure_raw(size);
-    std::vector<double> preconditioned_delta_energy_raw(size);
-    std::vector<double> dp_rhs_press_raw(size);
-    std::vector<double> delta_energy_raw(size);
-    std::vector<double> expected_energy(size);
-
-    alloc_solution(n, n, n);
-
-    Array3D<double> preconditioned_delta_pressure(n, n, n, preconditioned_delta_pressure_raw);
-    Array3D<double> preconditioned_delta_energy(n, n, n, preconditioned_delta_energy_raw);
-    Array3D<double> dp_rhs_press(n, n, n, dp_rhs_press_raw);
-    Array3D<double> delta_energy(n, n, n, delta_energy_raw);
-
-    // Initialise arrays
-    for (int i = 0; i < size; i++)
-    {
-        preconditioned_delta_pressure_raw[i] = 0;
-        preconditioned_delta_energy_raw[i]   = 2;
-        dp_rhs_press_raw[i]                  = 0;
-        delta_energy_raw[i]                  = 1;
-        expected_energy[i]                   = 0;
-    }
-
-    int prec_nvar = 2;
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
-
-    REQUIRE_NOTHROW(
-        pbp.reconstructEnergyDelta(preconditioned_delta_pressure, preconditioned_delta_energy, dp_rhs_press, delta_energy));
-
-    // Verify that looping through row-major i,j,k remains contiguous.
-    int counter = 0;
-    for (int k = 0; k < n; k++)
-    {
-        for (int j = 0; j < n; j++)
-        {
-            for (int i = 0; i < n; i++)
-            {
-                // delta_prec
-                REQUIRE(preconditioned_delta_pressure(i, j, k) == preconditioned_delta_pressure_raw[counter]);
-                REQUIRE(&preconditioned_delta_pressure(i, j, k) == &preconditioned_delta_pressure_raw[counter]);
-                REQUIRE(preconditioned_delta_energy(i, j, k) == preconditioned_delta_energy_raw[counter]);
-                REQUIRE(&preconditioned_delta_energy(i, j, k) == &preconditioned_delta_energy_raw[counter]);
-
-                // dp_rhs
-                REQUIRE(dp_rhs_press(i, j, k) == dp_rhs_press_raw[counter]);
-                REQUIRE(&dp_rhs_press(i, j, k) == &dp_rhs_press_raw[counter]);
-
-                // delta_vars
-                REQUIRE(delta_energy(i, j, k) == delta_energy_raw[counter]);
-                REQUIRE(&delta_energy(i, j, k) == &delta_energy_raw[counter]);
-                REQUIRE(delta_energy(i, j, k) == preconditioned_delta_energy(i, j, k));
-                REQUIRE(&delta_energy(i, j, k) != &preconditioned_delta_energy_raw[counter]);
-
-                counter++;
-            }
-        }
-    }
-}
-
 TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::reconstructEnergyDelta roberts dynamo problem")
 {
     // Taken from MUSIC
@@ -187,16 +103,13 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::re
 
     // Allocate a 1D arrays equal to the size of a 3D arrays
     std::vector<double> preconditioned_delta_pressure_raw(size);
-    std::vector<double> preconditioned_delta_energy_raw(size);
     std::vector<double> dp_rhs_press_raw(size);
     std::vector<double> delta_energy_raw(size);
     std::vector<double> expected_energy(size);
 
     alloc_solution(ni, nj, nk);
 
-    int prec_nvar = 1;
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
     int n_rho      = pbp.n_rho();
     int n_pressure = pbp.n_pressure();
@@ -228,12 +141,10 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::re
 
     // Create variable arrays
     Array3D<double> preconditioned_delta_pressure(ni, nj, nk, preconditioned_delta_pressure_raw);
-    Array3D<double> preconditioned_delta_energy(ni, nj, nk, preconditioned_delta_energy_raw);
     Array3D<double> dp_rhs_press(ni, nj, nk, dp_rhs_press_raw);
     Array3D<double> delta_energy(ni, nj, nk, delta_energy_raw);
 
-    REQUIRE_NOTHROW(
-        pbp.reconstructEnergyDelta(preconditioned_delta_pressure, preconditioned_delta_energy, dp_rhs_press, delta_energy));
+    REQUIRE_NOTHROW(pbp.reconstructEnergyDelta(preconditioned_delta_pressure, dp_rhs_press, delta_energy));
 
     // Verify that looping through row-major i,j,k remains contiguous and results are accurate.
     int counter = 0;
