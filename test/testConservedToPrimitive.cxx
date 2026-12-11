@@ -207,8 +207,7 @@ namespace
         Array3DWithGhosts<double> delta_rho_g(setup.conserved.singleVariableView(setup.pbp.n_rho()), plan);
 
         // Populate all halos to start with but negative ones will be overwritten shortly
-        delta_rho_g.beginGhostExchange();
-        delta_rho_g.finaliseGhostExchange();
+        delta_rho_g.exchangeGhostsSynchonously();
 
         for (unsigned int axis = 0; axis < 3; axis++)
         {

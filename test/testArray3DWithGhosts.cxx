@@ -199,8 +199,7 @@ TEST_CASE_METHOD(Array3DWithGhostsTest, "Array3DWithGhosts exchanging ghosts")
             REQUIRE(k_positive_ghost(i, j) != expected_ghost_values.get(2U, Direction::POSITIVE));
         }
     }
-    my_array_with_ghosts->beginGhostExchange();
-    my_array_with_ghosts->finaliseGhostExchange();
+    my_array_with_ghosts->exchangeGhostsSynchonously();
 
     // axis i
     for (int k = k0; k < kn; k++)

@@ -284,7 +284,7 @@ void PhysicsBasedPreconditioner::correctVelocity(Array3DWithGhosts<double>& delt
 
     const DirectionalArray<int>& neighbours = delta_pressure.plan().neighbours();
 
-    delta_pressure.exchangeGhosts();
+    delta_pressure.exchangeGhostsSynchonously();
 
     for (unsigned int axis = 0; axis < m_ndim; axis++)
     {
