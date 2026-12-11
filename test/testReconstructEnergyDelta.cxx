@@ -54,7 +54,8 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
 
     REQUIRE(prec_nvar != 0);
 
-    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
+    PhysicsBasedPreconditioner pbp(
+        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
 
     REQUIRE_NOTHROW(
         pbp.reconstructEnergyDelta(preconditioned_delta_pressure, preconditioned_delta_energy, dp_rhs_press, delta_energy));
@@ -139,7 +140,8 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     }
 
     int prec_nvar = 2;
-    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
+    PhysicsBasedPreconditioner pbp(
+        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
 
     REQUIRE_NOTHROW(
         pbp.reconstructEnergyDelta(preconditioned_delta_pressure, preconditioned_delta_energy, dp_rhs_press, delta_energy));
@@ -193,7 +195,8 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::re
     alloc_solution(ni, nj, nk);
 
     int prec_nvar = 1;
-    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
+    PhysicsBasedPreconditioner pbp(
+        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
 
     int n_rho      = pbp.n_rho();
     int n_pressure = pbp.n_pressure();

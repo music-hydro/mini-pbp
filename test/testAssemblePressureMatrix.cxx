@@ -51,7 +51,7 @@ struct AssemblePressureMatrixTestSetup
         solution(solution_data, nc[0], nc[1], nc[2], plan),
         solution_dPd(solution_dPd_data, nc[0], nc[1], nc[2]),
         squared_sound_speed(nc[0], nc[1], nc[2], squared_sound_speed_data),
-        pbp(dt, ndim, nmom, mhd_enabled, solution, solution_dPd, squared_sound_speed)
+        pbp(dt, ndim, nmom, mhd_enabled, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed)
     {
         for (int cell_idx = 0; cell_idx < size; cell_idx++)
         {
