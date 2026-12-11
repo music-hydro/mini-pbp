@@ -18,6 +18,7 @@ enum BoundaryConditions
     ZERO_VALUE,
     ZERO_DERIVATIVE,
     PERIODIC,
+    REFLECTIVE,
     INNER
 };
 
@@ -48,7 +49,8 @@ class GhostExchangePlan
      *          following structure:
      *              {-x, +x, -y, +y, -z, +z}
      *
-     * @param[in] boundary_conditions - The boundary conditions for this ranks block of cells.
+     * @param[in] global_domain - The slab which defines the global domain (i.e. including all cells).
+     * @param[in] global_boundary_conditions - The global boundary conditions.
      * @param[in] neighbours - The neighbouring MPI ranks for the current process.
      * @param[in] communicator - The MPI communicator for this plan.
      */
@@ -65,6 +67,36 @@ class GhostExchangePlan
         m_global_boundary_conditions(global_boundary_conditions),
         m_local_boundary_conditions(determineLocalBCs())
     {
+    }
+
+    /**
+     * @brief Get the global indices of a neighbouring cell in a given direction along an axis.
+     *
+     * @param[in] i - The local cell index in the first dimension.
+     * @param[in] j - The local cell index in the second dimension.
+     * @param[in] k - The local cell index in the third dimension.
+     * @param[in] axis - The axis along which to look for neighbours.
+     * @param[in] direction - The direction in which along the axis to look for neighbours.
+     */
+    std::array<int, 3> neighbourCellPosition(const int& i,
+                                             const int& j,
+                                             const int& k,
+                                             const unsigned int& axis,
+                                             const Direction& direction) const
+    {
+        std::array<int, 3> position = {localDomain().start(0) + i, localDomain().start(1) + j, localDomain().start(2) + k};
+        position[axis]              = direction == Direction::NEGATIVE ? position[axis] - 1 : position[axis] + 1;
+        const int global_start      = globalDomain().start(axis);
+        const int global_end        = globalDomain().end(axis);
+        int n                       = globalDomain().extent(axis);
+        if (globalBoundaryConditions().get(axis, direction) == BoundaryConditions::PERIODIC)
+        {
+            const int offset = position[axis] - global_start;
+            position[axis]   = global_start + ((offset % n) + n) % n;
+        }
+        else if (position[axis] < global_start || position[axis] >= global_end)
+            position[axis] = -1;
+        return position;
     }
 
     /**
@@ -177,11 +209,6 @@ class GhostExchangePlan
      * @brief Determine this ranks local boundary conditions based on the global ones and this ranks neighbours.
      *
      * @details This is defined as a static function to ensure the correct state is used to determine the local boundary conditions.
-     *
-     * @param[in] communicator - The MPI communicator for the current problem.
-     * @param[in] communicator_dimensions - The cartesian dimensions of the current MPI communicator topology.
-     * @param[in] global_bcs - The boundary conditions for the entire problem.
-     * @param[in] neighbours - The neighbouring ranks for this MPI rank.
      *
      * @returns The boundary conditions for the local domain for the current rank.
      */

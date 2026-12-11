@@ -11,6 +11,7 @@
 
 #include "DirectionalArray.h"
 #include "MpiTest.cxx"
+#include <mpi.h>
 
 class GhostExchangePlanTest : public MpiTest
 {

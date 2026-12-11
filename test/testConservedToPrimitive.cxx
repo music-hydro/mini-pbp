@@ -459,6 +459,7 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive matches MUSIC cons_t
     std::array<int, 3> periods = {1, 1, 1};
     MPI_Comm cartesian_communicator;
     MPI_Cart_create(MPI_COMM_WORLD, 3, dims.data(), periods.data(), false, &cartesian_communicator);
+
     int rank;
     MPI_Comm_rank(cartesian_communicator, &rank);
 

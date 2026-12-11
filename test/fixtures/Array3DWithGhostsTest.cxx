@@ -11,6 +11,7 @@
 #include "GhostExchangePlan.h"
 #include "MpiTest.cxx"
 #include <memory>
+#include <mpi.h>
 #include <vector>
 
 class Array3DWithGhostsTest : public MpiTest
