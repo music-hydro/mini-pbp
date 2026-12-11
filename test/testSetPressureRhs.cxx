@@ -17,7 +17,6 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     std::vector<double> delta_rho_raw(size);
     std::vector<double> delta_energy_raw(size);
     std::vector<double> rhs_pressure_raw(size);
-    std::vector<double> rhs_energy_raw(size);
 
     alloc_solution(n, n, n);
 
@@ -27,18 +26,16 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
         delta_rho_raw[i]    = 0;
         delta_energy_raw[i] = 0;
         rhs_pressure_raw[i] = 0;
-        rhs_energy_raw[i]   = 0;
     }
 
     // Create Packed variable arrays
     Array3D<double> delta_rho(n, n, n, delta_rho_raw);
     Array3D<double> delta_energy(n, n, n, delta_energy_raw);
     Array3D<double> rhs_pressure(n, n, n, rhs_pressure_raw);
-    Array3D<double> rhs_energy(n, n, n, rhs_energy_raw);
 
     PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
-    REQUIRE_NOTHROW(pbp.setPressureRHS(delta_rho, delta_energy, rhs_pressure, rhs_energy));
+    REQUIRE_NOTHROW(pbp.setPressureRHS(delta_rho, delta_energy, rhs_pressure));
 
     int n_dPdrho    = pbp.n_dPdrho();
     int n_dPdenergy = pbp.n_dPdenergy();
@@ -64,8 +61,6 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
                 // rhs
                 REQUIRE(rhs_pressure(i, j, k) == rhs_pressure_raw[counter]);
                 REQUIRE(&rhs_pressure(i, j, k) == &rhs_pressure_raw[counter]);
-                REQUIRE(rhs_energy(i, j, k) == rhs_energy_raw[counter]);
-                REQUIRE(&rhs_energy(i, j, k) == &rhs_energy_raw[counter]);
 
                 // solution
                 REQUIRE(solution_dPdrho(i, j, k) == (*solution_dPd_raw)[counter + size * n_dPdrho]);
@@ -80,7 +75,7 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
 }
 
 /**
- * @brief Convenience function to test PhysicsBasedPreconditioner::setPressureRHS correctly sets the pressure and energy.
+ * @brief Convenience function to test PhysicsBasedPreconditioner::setPressureRHS correctly sets the pressure.
  */
 void verifySetPressureRHS(int ni,
                           int nj,
@@ -88,12 +83,10 @@ void verifySetPressureRHS(int ni,
                           const Array3D<double> delta_rho,
                           const Array3D<double> delta_energy,
                           Array3D<double> rhs_pressure,
-                          Array3D<double> rhs_energy,
                           double* expected_pressure,
-                          double* expected_energy,
                           PhysicsBasedPreconditioner& pbp)
 {
-    REQUIRE_NOTHROW(pbp.setPressureRHS(delta_rho, delta_energy, rhs_pressure, rhs_energy));
+    REQUIRE_NOTHROW(pbp.setPressureRHS(delta_rho, delta_energy, rhs_pressure));
 
     // Verify that looping through row-major i,j,k remains contiguous.
     int counter = 0;
@@ -104,7 +97,6 @@ void verifySetPressureRHS(int ni,
             for (int i = 0; i < ni; i++)
             {
                 REQUIRE_THAT(rhs_pressure(i, j, k), Catch::Matchers::WithinRel(expected_pressure[counter], 1e-12));
-                REQUIRE_THAT(rhs_energy(i, j, k), Catch::Matchers::WithinRel(expected_energy[counter], 1e-14));
                 counter++;
             }
         }
@@ -112,8 +104,7 @@ void verifySetPressureRHS(int ni,
 }
 
 TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
-                 "PhysicsBasedPreconditioner::setPressureRHS prec_nvar updates energy",
-                 "[prec_nvar]")
+                 "PhysicsBasedPreconditioner::setPressureRHS computes pressure RHS from density and energy deltas")
 {
     const int n    = 3;
     const int size = n * n * n;
@@ -134,33 +125,14 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
                          -156, -161, -166, -171, -176, -181, -186, -191, -196, -201, -206, -211, -216};
 
     std::vector<double> rhs_pressure_raw(size);
-    std::vector<double> rhs_energy_raw(size);
 
     Array3D<double> delta_rho(n, n, n, delta_rho_raw);
     Array3D<double> delta_energy(n, n, n, delta_energy_raw);
     Array3D<double> rhs_pressure(n, n, n, rhs_pressure_raw);
-    Array3D<double> rhs_energy(n, n, n, rhs_energy_raw);
 
-    int prec_nvar = 0;
-    std::vector<double> expected_energy(27);
-    SECTION("prec_nvar == 1")
-    {
-        prec_nvar = 1;
-        for (int i = 0; i < 27; i++)
-            expected_energy[i] = 0;
-    }
-    SECTION("prec_nvar == 2")
-    {
-        prec_nvar       = 2;
-        expected_energy = {-28, -29, -30, -31, -32, -33, -34, -35, -36, -37, -38, -39, -40, -41,
-                           -42, -43, -44, -45, -46, -47, -48, -49, -50, -51, -52, -53, -54};
-    }
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
-
-    verifySetPressureRHS(
-        n, n, n, delta_rho, delta_energy, rhs_pressure, rhs_energy, &expected_pressure[0], &expected_energy[0], pbp);
+    verifySetPressureRHS(n, n, n, delta_rho, delta_energy, rhs_pressure, &expected_pressure[0], pbp);
 }
 
 TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::setPressureRHS roberts dynamo problem")
@@ -176,23 +148,13 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::se
 
     alloc_solution(ni, nj, nk);
 
-    // Energy will remain unchanged in this example as we are using `prec_nvar == 1`
-    // but we set to zeros to help catch if we break something in the future.
-    std::vector<double> expected_energy(size);
-    for (int i = 0; i < size; i++)
-        expected_energy[i] = 0;
-
     std::vector<double> rhs_pressure_raw(size);
-    std::vector<double> rhs_energy_raw(size);
 
     Array3D<double> delta_rho(ni, nj, nk, delta_rho_raw);
     Array3D<double> delta_energy(ni, nj, nk, delta_energy_raw);
     Array3D<double> rhs_pressure(ni, nj, nk, rhs_pressure_raw);
-    Array3D<double> rhs_energy(ni, nj, nk, rhs_energy_raw);
 
-    int prec_nvar = 1;
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, prec_nvar);
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
     int n_dPdrho    = pbp.n_dPdrho();
     int n_dPdenergy = pbp.n_dPdenergy();
@@ -221,6 +183,5 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::se
     }
     fclose(outputs_file);
 
-    verifySetPressureRHS(
-        ni, nj, nk, delta_rho, delta_energy, rhs_pressure, rhs_energy, &expected_pressure[0], &expected_energy[0], pbp);
+    verifySetPressureRHS(ni, nj, nk, delta_rho, delta_energy, rhs_pressure, &expected_pressure[0], pbp);
 }

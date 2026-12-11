@@ -15,15 +15,14 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerBenchmark, "PhysicsBasedPreconditione
 
     BENCHMARK("reconstructEnergyDelta")
     {
-        return pbp->reconstructEnergyDelta(
-            *preconditioned_delta_pressure, *preconditioned_delta_energy, *rhs_pressure, *delta_energy);
+        return pbp->reconstructEnergyDelta(*preconditioned_delta_pressure, *rhs_pressure, *delta_energy);
         // clang-format off
     };
     // clang-format on
 
     BENCHMARK("setPressureRHS")
     {
-        return pbp->setPressureRHS(*delta_rho, *delta_energy, *rhs_pressure, *rhs_energy);
+        return pbp->setPressureRHS(*delta_rho, *delta_energy, *rhs_pressure);
         // clang-format off
     };
     // clang-format on
