@@ -66,6 +66,46 @@ TEST_CASE("PackedVariablesWithGhosts::singleVariableView stores contiguously wit
     verifySingleVariableViewIsContiguous<PackedVariablesWithGhosts>(packed_variable_constructor);
 }
 
+TEST_CASE("PackedVariables can wrap a contiguous subset of a parent")
+{
+    constexpr unsigned int ni = 2, nj = 2, nk = 3;
+    constexpr size_t domain_size = ni * nj * nk;
+    std::vector<double> input(domain_size * 6);
+    for (size_t i = 0; i < input.size(); ++i)
+        input[i] = static_cast<double>(i);
+
+    PackedVariables parent(input, ni, nj, nk);
+    PackedVariables subset(parent, 1, 3);
+    PackedVariables nested_subset(subset, 1, 1);
+
+    REQUIRE(subset.numVariables() == 3);
+    REQUIRE(&subset.singleVariableView(0)(1, 1, 2) == &parent.singleVariableView(1)(1, 1, 2));
+    REQUIRE(&nested_subset.singleVariableView(0)(1, 1, 2) == &parent.singleVariableView(2)(1, 1, 2));
+    nested_subset.singleVariableView(0)(0, 0, 0) = -1.0;
+    REQUIRE(parent.singleVariableView(2)(0, 0, 0) == -1.0);
+    REQUIRE_THROWS_WITH(PackedVariables(parent, 5, 2),
+                        Catch::Matchers::ContainsSubstring("Requested packed variable subset is out of range"));
+}
+
+TEST_CASE("PackedVariablesWithGhosts can wrap a contiguous subset of a parent")
+{
+    constexpr unsigned int ni = 2, nj = 2, nk = 3;
+    constexpr size_t domain_size = ni * nj * nk;
+    std::vector<double> input(domain_size * 6);
+    for (size_t i = 0; i < input.size(); ++i)
+        input[i] = static_cast<double>(i);
+
+    const GhostExchangePlan plan = GhostExchangePlanTest::arbitraryPlan();
+    PackedVariablesWithGhosts parent(input, ni, nj, nk, plan);
+    PackedVariablesWithGhosts subset(parent, 2, 3);
+
+    REQUIRE(subset.numVariables() == 3);
+    REQUIRE(&subset.singleVariableView(0)(1, 1, 2) == &parent.singleVariableView(2)(1, 1, 2));
+    REQUIRE(subset.singleVariableView(0).plan().communicator() == parent.singleVariableView(0).plan().communicator());
+    REQUIRE_THROWS_WITH(PackedVariablesWithGhosts(parent, 6, 1),
+                        Catch::Matchers::ContainsSubstring("Requested packed variable subset is out of range"));
+}
+
 TEST_CASE("PackedVariablesWithGhosts copy constructor does not copy underlying data")
 {
     // Define the problem
