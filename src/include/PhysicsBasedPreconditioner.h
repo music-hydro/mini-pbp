@@ -24,7 +24,6 @@ class PhysicsBasedPreconditioner
      * @param[in] solution - The solution containing 3 packed variables (rho, then pressure and then energy)
      * @param[in] solution_dPd - The solution gradients containing 2 packed variables (dPd_rho and then dPd_energy)
      * @param[in] squared_sound_speed - 3D view of the squared sound speed within each each cell.
-     * @param[in] prec_nvar - The number of variables to precondition (1: just pressure, 2: pressure and energy)
      */
     PhysicsBasedPreconditioner(const double dt,
                                const unsigned int ndim,
@@ -33,8 +32,7 @@ class PhysicsBasedPreconditioner
                                const std::array<double, 3> cell_widths,
                                PackedVariablesWithGhosts& solution,
                                PackedVariables& solution_dPd,
-                               Array3D<double>& squared_sound_speed,
-                               const unsigned int prec_nvar = 1);
+                               Array3D<double>& squared_sound_speed);
 
     /**
      * @brief Set the RHS pressure
@@ -42,23 +40,17 @@ class PhysicsBasedPreconditioner
      * @param[in]  delta_rho - 3D view of the density delta.
      * @param[in]  delta_energy - 3D view of the energy delta.
      * @param[out] rhs_pressure - 3D view of the RHS pressure delta to be set.
-     * @param[out] rhs_energy - 3D view of the RHS energy delta to be set. Only set uf prec_nvar is 2.
      */
-    void setPressureRHS(const Array3D<double>& delta_rho,
-                        const Array3D<double>& delta_energy,
-                        Array3D<double>& rhs_pressure,
-                        Array3D<double>& rhs_energy);
+    void setPressureRHS(const Array3D<double>& delta_rho, const Array3D<double>& delta_energy, Array3D<double>& rhs_pressure);
 
     /**
      * @brief Reconstruct the energy delta for the next timestep after preconditioning.
      *
      * @param[in]  preconditioned_delta_pressure - 3D view of pressure delta calculated in the preconditioner pressure solve.
-     * @param[in]  preconditioned_delta_energy - 3D view of energy delta calculated in the preconditioner pressure solve.
      * @param[in]  dp_rhs_press - 3D view of the pressure array set by setPressureRHS.
      * @param[out] delta_energy - 3D View of the energy delta to be calculated.
      */
     void reconstructEnergyDelta(const Array3D<double>& preconditioned_delta_pressure,
-                                const Array3D<double>& preconditioned_delta_energy,
                                 const Array3D<double>& dp_rhs_press,
                                 Array3D<double>& delta_energy);
 
@@ -190,21 +182,6 @@ class PhysicsBasedPreconditioner
      */
     void calculateSquaredSoundSpeed();
 
-    /**
-     * @brief Calculate the change in energy for the timestep next timestep.
-     *
-     * @details Energy equation, we do not consider heat conduction here
-     *            A_ee = 1/dt and A_pe = -dt*p/rho^2*L(dp)
-     *            bis: A_dd = 1/dt and A_pd = -dt*L(dp)
-     *
-     * @param[in]  preconditioned_delta_pressure - 3D view of pressure delta calculated in the preconditioner pressure solve.
-     * @param[in]  dp_rhs_press - 3D view of the pressure array set by setPressureRHS.
-     * @param[out] delta_energy - 3D View of the energy delta to be calculated.
-     */
-    void calculateEnergyDelta(const Array3D<double>& preconditioned_delta_pressure,
-                              const Array3D<double>& dp_rhs_press,
-                              Array3D<double>& delta_energy);
-
 
     /// @brief The number of dimensions (2 or 3).
     const unsigned int m_ndim;
@@ -222,8 +199,6 @@ class PhysicsBasedPreconditioner
     PackedVariables m_solution_dPd;
     /// @brief Squared sound speed
     Array3D<double> m_squared_sound_speed;
-    /// @brief Flag to indicate whether to precondition the pressure equation only (`prec_nvar=1`), or both pressure and energy equations (`prec_nvar=2`)
-    unsigned int m_prec_nvar;
     /// @brief The number of packed variables that must be present in the solution
     static const unsigned int m_num_sol_vars = 6;
     /// @brief The number of packed variables that must be present in the solution gradients
