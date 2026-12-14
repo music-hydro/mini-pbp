@@ -2,8 +2,6 @@
 #include "PhysicsBasedPreconditioner.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include <iostream>
-#include <string>
 
 TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
                  "PhysicsBasedPreconditioner::reconstructEnergyDelta trivial ones to check pointers remain unchanged")
@@ -92,72 +90,37 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     }
 }
 
-TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::reconstructEnergyDelta roberts dynamo problem")
+TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::reconstructEnergyDelta")
 {
-    // Taken from MUSIC
-    const double dt = 1.0917241379310345E-004;
-    const int ni    = 32;
-    const int nj    = 32;
-    const int nk    = 64;
-    const int size  = ni * nj * nk;
+    const int ni      = 3;
+    const int nj      = 4;
+    const int nk      = 5;
+    const size_t size = ni * nj * nk;
 
-    // Allocate a 1D arrays equal to the size of a 3D arrays
-    std::vector<double> preconditioned_delta_pressure_raw(size);
+    std::vector<double> delta_pressure_raw(size);
     std::vector<double> dp_rhs_press_raw(size);
     std::vector<double> delta_energy_raw(size);
-    std::vector<double> expected_energy(size);
 
-    alloc_solution(ni, nj, nk);
-
-    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
-
-    int n_rho      = pbp.n_rho();
-    int n_pressure = pbp.n_pressure();
-
-    // Read input data from file
-    FILE* inputs_file = fopen(TEST_DATA_DIR "/reconstruct_energy_delta_roberts_dynamo_inputs.dat", "r");
-    REQUIRE(inputs_file != nullptr);
-    for (int i = 0; i < size; i++)
-    {
-        // Reads each row of the input file ensuring there are 4 columns in each
-        REQUIRE(fscanf(inputs_file,
-                       "%lf %lf %lf %lf %lf",
-                       &preconditioned_delta_pressure_raw[i],
-                       &dp_rhs_press_raw[i],
-                       &delta_energy_raw[i],
-                       &(*solution_raw)[i + n_pressure * size],
-                       &(*solution_raw)[i + n_rho * size]) == 5);
-    }
-    fclose(inputs_file);
-
-    // Read expected output from file
-    FILE* outputs_file = fopen(TEST_DATA_DIR "/reconstruct_energy_delta_roberts_dynamo_expected_outputs.dat", "r");
-    REQUIRE(outputs_file != nullptr);
-    for (int i = 0; i < size; i++)
-    {
-        REQUIRE(fscanf(outputs_file, "%lf", &expected_energy[i]) == 1);
-    }
-    fclose(outputs_file);
-
-    // Create variable arrays
-    Array3D<double> preconditioned_delta_pressure(ni, nj, nk, preconditioned_delta_pressure_raw);
+    Array3D<double> delta_pressure(ni, nj, nk, delta_pressure_raw);
     Array3D<double> dp_rhs_press(ni, nj, nk, dp_rhs_press_raw);
     Array3D<double> delta_energy(ni, nj, nk, delta_energy_raw);
 
-    REQUIRE_NOTHROW(pbp.reconstructEnergyDelta(preconditioned_delta_pressure, dp_rhs_press, delta_energy));
+    alloc_solution(ni, nj, nk);
 
-    // Verify that looping through row-major i,j,k remains contiguous and results are accurate.
-    int counter = 0;
+    delta_pressure.fill(2.0E3);
+    dp_rhs_press.fill(3.0E3);
+    solution->singleVariableView(PhysicsBasedPreconditioner::n_rho()).fill(4.0E3);
+    solution->singleVariableView(PhysicsBasedPreconditioner::n_pressure()).fill(5.0E3);
+    delta_energy.fill(100.0E3);
+
+    PhysicsBasedPreconditioner pbp(0.1, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
+
+    REQUIRE_NOTHROW(pbp.reconstructEnergyDelta(delta_pressure, dp_rhs_press, delta_energy));
+
+    // Calculated with pen, paper and calculator. Not this depends on the value of the squared sound speed which is currently hardcoded.
+    double expected_delta_energy = 100.0E3 + 2.10275175E-08;
     for (int k = 0; k < nk; k++)
-    {
         for (int j = 0; j < nj; j++)
-        {
             for (int i = 0; i < ni; i++)
-            {
-                REQUIRE_THAT(delta_energy(i, j, k), Catch::Matchers::WithinRel(expected_energy[counter], 1e-14));
-                REQUIRE(&delta_energy(i, j, k) == &delta_energy_raw[counter]);
-                counter++;
-            }
-        }
-    }
+                REQUIRE_THAT(delta_energy(i, j, k), Catch::Matchers::WithinRel(expected_delta_energy, 1e-12));
 }

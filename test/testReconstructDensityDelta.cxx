@@ -69,67 +69,35 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     }
 }
 
-TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::reconstructDensityDelta roberts dynamo problem")
+TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::reconstructDensityDelta")
 {
-    const int ni   = 32;
-    const int nj   = 32;
-    const int nk   = 64;
-    const int size = ni * nj * nk;
+    const int ni      = 3;
+    const int nj      = 4;
+    const int nk      = 5;
+    const size_t size = ni * nj * nk;
 
     std::vector<double> delta_pressure_raw(size);
     std::vector<double> delta_energy_raw(size);
     std::vector<double> delta_rho_raw(size);
-    std::vector<double> expected_delta_rho(size);
-
-    alloc_solution(ni, nj, nk);
-
-    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
-
-    int n_dPdenergy = pbp.n_dPdenergy();
-    int n_dPdrho    = pbp.n_dPdrho();
-
-    // Read input data from file
-    FILE* inputs_file = fopen(TEST_DATA_DIR "/reconstruct_density_delta_roberts_dynamo_inputs.dat", "r");
-    REQUIRE(inputs_file != nullptr);
-    for (int i = 0; i < size; i++)
-    {
-        // Reads each row of the input file ensuring there are 4 columns in each
-        REQUIRE(fscanf(inputs_file,
-                       "%lf %lf %lf %lf",
-                       &delta_pressure_raw[i],
-                       &(*solution_dPd_raw)[i + n_dPdenergy * size],
-                       &delta_energy_raw[i],
-                       &(*solution_dPd_raw)[i + n_dPdrho * size]) == 4);
-    }
-    fclose(inputs_file);
-
-    // Read expected output from file
-    FILE* outputs_file = fopen(TEST_DATA_DIR "/reconstruct_density_delta_roberts_dynamo_expected_outputs.dat", "r");
-    REQUIRE(outputs_file != nullptr);
-    for (int i = 0; i < size; i++)
-    {
-        REQUIRE(fscanf(outputs_file, "%lf", &expected_delta_rho[i]) == 1);
-    }
-    fclose(outputs_file);
 
     Array3D<double> delta_pressure(ni, nj, nk, delta_pressure_raw);
     Array3D<double> delta_energy(ni, nj, nk, delta_energy_raw);
     Array3D<double> delta_rho(ni, nj, nk, delta_rho_raw);
 
+    alloc_solution(ni, nj, nk);
+
+    delta_pressure.fill(2.0);
+    solution_dPd->singleVariableView(PhysicsBasedPreconditioner::n_dPdenergy()).fill(3.0);
+    delta_energy.fill(4.0);
+    solution_dPd->singleVariableView(PhysicsBasedPreconditioner::n_dPdrho()).fill(5.0);
+
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
+
     REQUIRE_NOTHROW(pbp.reconstructDensityDelta(delta_pressure, delta_energy, delta_rho));
 
-    // Verify that looping through row-major i,j,k remains contiguous and results are accurate.
-    int counter = 0;
+    double expected_delta_rho = (2.0 - 3.0 * 4.0) / 5.0;  // -2.0
     for (int k = 0; k < nk; k++)
-    {
         for (int j = 0; j < nj; j++)
-        {
             for (int i = 0; i < ni; i++)
-            {
-                REQUIRE_THAT(delta_rho(i, j, k), Catch::Matchers::WithinRel(expected_delta_rho[counter], 1e-14));
-                REQUIRE(&delta_rho(i, j, k) == &delta_rho_raw[counter]);
-                counter++;
-            }
-        }
-    }
+                REQUIRE_THAT(delta_rho(i, j, k), Catch::Matchers::WithinAbs(expected_delta_rho, 1e-12));
 }

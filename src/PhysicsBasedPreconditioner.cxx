@@ -87,7 +87,7 @@ void PhysicsBasedPreconditioner::reconstructEnergyDelta(const Array3D<double>& p
                 double dt_LdP =
                     (preconditioned_delta_pressure(i, j, k) / m_dt - dp_rhs_press(i, j, k)) / m_squared_sound_speed(i, j, k);
                 double rho = solution_rho(i, j, k);
-                delta_energy(i, j, k) += +m_dt * (solution_pressure(i, j, k) / (rho * rho)) * dt_LdP;
+                delta_energy(i, j, k) += m_dt * (solution_pressure(i, j, k) / (rho * rho)) * dt_LdP;
             }
         }
     }

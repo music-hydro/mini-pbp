@@ -99,9 +99,9 @@ TEST_CASE("Post-solve section of preconditioner works as expected for roberts dy
     fclose(inputs_file);
 
     // Populate halos
-    solution_pressure_g.exchangeGhosts();
-    solution_rho_g.exchangeGhosts();
-    preconditioned_delta_pressure_g.exchangeGhosts();
+    solution_pressure_g.exchangeGhostsSynchronously();
+    solution_rho_g.exchangeGhostsSynchronously();
+    preconditioned_delta_pressure_g.exchangeGhostsSynchronously();
 
     // Energy delta
     pbp.reconstructEnergyDelta(preconditioned_delta_pressure, dp_rhs_press, delta_energy);
