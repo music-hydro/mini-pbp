@@ -32,6 +32,7 @@ class GhostExchangePlan
      */
     GhostExchangePlan(const GhostExchangePlan& parent) :
         m_communicator(parent.communicator()),
+        m_my_rank(getMyRank()),
         m_communicator_dimensions(parent.communicator_dimensions()),
         m_neighbours(parent.neighbours()),
         m_global_domain(parent.globalDomain()),
@@ -58,6 +59,7 @@ class GhostExchangePlan
                       const std::array<int, 3> communicator_dimensions,
                       const MPI_Comm& communicator) :
         m_communicator(communicator),
+        m_my_rank(getMyRank()),
         m_communicator_dimensions(communicator_dimensions),
         m_neighbours(neighbours),
         m_global_domain(global_domain),
@@ -107,6 +109,12 @@ class GhostExchangePlan
     { return m_communicator; }
 
     /**
+     * @brief Getter for the current MPI process rank
+     */
+    int myRank() const
+    { return m_my_rank; }
+
+    /**
      * @brief Get the slab which defines the global domain.
      */
     Slab globalDomain() const
@@ -121,6 +129,8 @@ class GhostExchangePlan
   private:
     /// @brief The MPI communicator for this plan.
     const MPI_Comm m_communicator;
+    /// @brief The rank of the current process in the communicator.
+    const int m_my_rank;
     /// @brief The cartesian dimensions for this plan.
     const std::array<int, 3> m_communicator_dimensions;
     /// @brief The IDs of the current ranks neighbours.
@@ -135,16 +145,24 @@ class GhostExchangePlan
     const DirectionalArray<BoundaryConditions> m_local_boundary_conditions;
 
     /**
+     * @brief Get the rank of the current MPI process in the communicator
+     */
+    int getMyRank()
+    {
+        int my_rank;
+        MPI_Comm_rank(m_communicator, &my_rank);
+        return my_rank;
+    }
+
+    /**
      * @brief Determine the cartesian coordinates of the current MPI rank.
      *
      * @returns The cartesian coordinates of this MPI rank.
      */
     std::array<int, 3> determineCartesianCoordinates()
     {
-        int my_cart_rank;
-        MPI_Comm_rank(m_communicator, &my_cart_rank);
         std::array<int, 3> coordinates;
-        MPI_Cart_coords(m_communicator, my_cart_rank, 3, coordinates.data());
+        MPI_Cart_coords(m_communicator, m_my_rank, 3, coordinates.data());
         return coordinates;
     }
 

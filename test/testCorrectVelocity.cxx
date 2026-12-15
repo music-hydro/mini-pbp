@@ -230,9 +230,7 @@ TEST_CASE(
     MPI_Comm communicator   = MpiTest::createCartesianTopology(dims, global_bcs);
     GhostExchangePlan plan(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
 
-    int my_rank;
-    MPI_Comm_rank(communicator, &my_rank);
-
+    int my_rank = plan.myRank();
     CorrectVelocityTestSetup setup(3, 3, true, cell_counts, plan);
 
     // Initialise problem

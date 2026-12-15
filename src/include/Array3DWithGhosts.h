@@ -157,9 +157,8 @@ class Array3DWithGhosts : public Array3D<T>
     {
         if (m_requests.size() > 0) throw std::runtime_error("Ghost exchange requested but exchange is already in progress.");
 
-        int my_rank;
+        int my_rank           = m_plan.myRank();
         MPI_Comm communicator = m_plan.communicator();
-        MPI_Comm_rank(communicator, &my_rank);
         // Fill contiguous boundary slabs
         updateBoundaries();
         // Exchange ghosts
@@ -231,8 +230,7 @@ class Array3DWithGhosts : public Array3D<T>
      */
     void finaliseGhostExchange()
     {
-        int my_rank;
-        MPI_Comm_rank(m_plan.communicator(), &my_rank);
+        int my_rank = m_plan.myRank();
         for (int ridx = 0; ridx < m_requests.size(); ridx++)
         {
             int result = MPI_Wait(&m_requests[ridx], MPI_STATUS_IGNORE);
