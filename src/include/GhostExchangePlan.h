@@ -167,10 +167,10 @@ class GhostExchangePlan
     { return m_local_domain; }
 
     /**
-     * @brief Get a new request to the list of requests
+     * @brief Add a new request to the list of requests
      */
     void addRequest(MPI_Request request)
-    { return m_requests.push_back(request); }
+    { m_requests.push_back(request); }
 
     /**
      * @brief Get a ghost plane to be sent for a given axis and direction.
