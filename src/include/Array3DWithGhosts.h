@@ -246,7 +246,7 @@ class Array3DWithGhosts : public Array3D<T>
     /**
      * @brief Exchange ghost cells with neighbour ranks according to the plan and ensure exchange is finalised.
      */
-    void exchangeGhostsSynchonously()
+    void exchangeGhostsSynchronously()
     {
         beginGhostExchange();
         finaliseGhostExchange();
