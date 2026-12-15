@@ -34,7 +34,7 @@ class PhysicsBasedPreconditionerTest
      * @param nj - Number of spacial elements in the jth direction.
      * @param nk - Number of spacial elements in the kth direction.
      */
-    void alloc_solution(int ni, int nj, int nk, std::shared_ptr<GhostExchangePlan> plan = GhostExchangePlanTest::arbitraryPlan())
+    void alloc_solution(int ni, int nj, int nk, std::shared_ptr<GhostExchangePlan<double>> plan = GhostExchangePlanTest::arbitraryPlan())
     {
         int size = ni * nj * nk;
 

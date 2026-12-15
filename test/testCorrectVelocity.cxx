@@ -12,7 +12,7 @@ struct CorrectVelocityTestSetup
     int ndim, nmom;
     std::array<int, 3> nc;
     size_t size;
-    std::shared_ptr<const GhostExchangePlan> plan;
+    std::shared_ptr<GhostExchangePlan<double>> plan;
     std::vector<double> solution_raw;
     std::vector<double> solution_dPd_raw;
     std::vector<double> squared_sound_speed_raw;
@@ -53,7 +53,7 @@ struct CorrectVelocityTestSetup
                              const int nmom,
                              const bool mhd_enabled,
                              const std::array<int, 3>& cell_counts,
-                             std::shared_ptr<const GhostExchangePlan> exchange_plan) :
+                             std::shared_ptr<GhostExchangePlan<double>> exchange_plan) :
         ndim(ndim),
         nmom(nmom),
         nc(cell_counts),
@@ -86,7 +86,7 @@ struct CorrectVelocityTestSetup
  * @param[in] file_prefix - The prefix of the files containing inputs and expected outputs.
  * @param[in] plan - The ghost exchange plan required for the chosen number opf ranks (should be periodic in all directions).
  */
-void checkAgainstRobertsDynamo(const std::string& file_prefix, std::shared_ptr<const GhostExchangePlan> plan)
+void checkAgainstRobertsDynamo(const std::string& file_prefix, std::shared_ptr<GhostExchangePlan<double>> plan)
 {
     FILE* inputs_file = fopen((file_prefix + "_inputs.dat").c_str(), "r");
     REQUIRE(inputs_file != nullptr);
@@ -206,7 +206,7 @@ TEST_CASE("PhysicsBasedPreconditioner::correctVelocity roberts dynamo problem 1 
     checkAgainstRobertsDynamo(
         std::string(TEST_DATA_DIR) + "/velocity_correction_roberts_dynamo_" + std::to_string(num_ranks) + "rank_rank" +
             std::to_string(rank),
-        std::make_shared<GhostExchangePlan>(global_domain, global_bcs, neighbours, dims, cartesian_communicator));
+        std::make_shared<GhostExchangePlan<double>>(global_domain, global_bcs, neighbours, dims, cartesian_communicator));
 }
 
 TEST_CASE(
@@ -225,24 +225,32 @@ TEST_CASE(
                                                                   GhostBoundaryConditions::EVEN_PARITY,
                                                                   GhostBoundaryConditions::EVEN_PARITY};
 
-    std::array<int, 3> dims = MpiTest::createCartesianDimensions();
-    MPI_Comm communicator   = MpiTest::createCartesianTopology(dims, global_bcs);
-    std::shared_ptr<GhostExchangePlan> plan =
-        std::make_shared<GhostExchangePlan>(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
+    std::array<int, 3> dims                         = MpiTest::createCartesianDimensions();
+    MPI_Comm communicator                           = MpiTest::createCartesianTopology(dims, global_bcs);
+    std::shared_ptr<GhostExchangePlan<double>> plan =
+        std::make_shared<GhostExchangePlan<double>>(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
+    Slab local_domain                    = plan->localDomain();
+    std::array<int, 3> local_cell_counts = {static_cast<int>(local_domain.extent(0)),
+                                            static_cast<int>(local_domain.extent(1)),
+                                            static_cast<int>(local_domain.extent(2))};
 
     int my_rank = plan->myRank();
-    CorrectVelocityTestSetup setup(3, 3, true, cell_counts, plan);
+    CorrectVelocityTestSetup setup(3, 3, true, local_cell_counts, plan);
 
     // Initialise problem
     Array3DWithGhosts<double> sol_rho = setup.pbp.solution().singleVariableView(PhysicsBasedPreconditioner::n_rho());
     sol_rho.fill(2.0);
     std::vector<double> delta_pressure_raw(setup.size);
+    // std::vector<double> delta_pressure_raw(local_domain.volume());
     Array3D<double> delta_pressure(setup.nc[0], setup.nc[1], setup.nc[2], delta_pressure_raw);
+    // Array3D<double> delta_pressure(local_domain.extent(0), local_domain.extent(1), local_domain.extent(2), delta_pressure_raw);
     delta_pressure.fill(3.0);
     Array3DWithGhosts<double> delta_pressure_g(delta_pressure, plan);
     delta_pressure_g.exchangeGhostsSynchronously();
     std::vector<double> actual_delta_velocities_raw(setup.nmom * setup.size);
+    // std::vector<double> actual_delta_velocities_raw(setup.nmom * local_domain.volume());
     PackedVariables actual_delta_velocities(actual_delta_velocities_raw, setup.nc[0], setup.nc[1], setup.nc[2]);
+    // PackedVariables actual_delta_velocities(actual_delta_velocities_raw, local_domain.extent(0), local_domain.extent(1), local_domain.extent(2));
     const double initial_vel_value = 1.0;
     for (int vel_idx = 0; vel_idx < setup.nmom; vel_idx++)
         actual_delta_velocities.singleVariableView(vel_idx).fill(initial_vel_value);

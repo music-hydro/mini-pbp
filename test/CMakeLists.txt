@@ -11,8 +11,10 @@ endif()
 
 set(PROJ_TEST_DIR "${PROJECT_SOURCE_DIR}/test")
 
+set(TEST_MAIN "${PROJ_TEST_DIR}/mainMPITests.cxx")
+
 set(TEST_FIXTURES
-    "${PROJ_TEST_DIR}/mainMPITests.cxx"
+    "${TEST_MAIN}"
     "${PROJ_TEST_DIR}/fixtures/PhysicsBasedPreconditionerTest.cxx"
     "${PROJ_TEST_DIR}/fixtures/MpiTest.cxx"
     "${PROJ_TEST_DIR}/fixtures/Array3DWithGhostsTest.cxx"
@@ -68,9 +70,19 @@ endforeach()
 
 # Benchmarks
 set(BENCHMARK_FILES
+    "${TEST_MAIN}"
     "${PROJ_TEST_DIR}/fixtures/PhysicsBasedPreconditionerBenchmark.cxx"
     "${PROJ_TEST_DIR}/benchmarkPhysicsBasedPreconditioner.cxx"
 )
 
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GPERFTOOLS REQUIRED IMPORTED_TARGET libprofiler)
+
+find_path(GPERFTOOLS_INCLUDE_DIR gperftools/heap-profiler.h)
+find_library(TCMALLOC_LIBRARY NAMES tcmalloc)
+
+# target_link_libraries(my_app PRIVATE PkgConfig::GPERFTOOLS)
+
 add_executable(mini_pbp_benchmarks ${BENCHMARK_FILES} ${HEADER_FILES} ${IMPLEMENTATION_FILES})
-target_link_libraries(mini_pbp_benchmarks PRIVATE Catch2::Catch2WithMain)
+target_include_directories(mini_pbp_benchmarks PRIVATE "${GPERFTOOLS_INCLUDE_DIR}")
+target_link_libraries(mini_pbp_benchmarks PRIVATE Catch2::Catch2 PkgConfig::GPERFTOOLS "${TCMALLOC_LIBRARY}")

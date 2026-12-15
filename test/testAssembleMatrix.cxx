@@ -17,7 +17,7 @@ struct AssemblePressureMatrixTestSetup
     DirectionalArray<GhostBoundaryConditions> global_bcs;
     std::array<int, 3> dimensions;
     MPI_Comm communicator;
-    std::shared_ptr<GhostExchangePlan> plan;
+    std::shared_ptr<GhostExchangePlan<double>> plan;
     std::array<unsigned int, 3> nc;
     size_t size;
     std::vector<DirectionalArray<double>> laplacian_coefficients_data;
@@ -42,7 +42,7 @@ struct AssemblePressureMatrixTestSetup
                                     const double squared_sound_speed_value) :
         dimensions(MpiTest::createCartesianDimensions()),
         communicator(MpiTest::createCartesianTopology(dimensions, global_bcs)),
-        plan(std::make_shared<GhostExchangePlan>(Slab({0, 0, 0}, cell_counts),
+        plan(std::make_shared<GhostExchangePlan<double>>(Slab({0, 0, 0}, cell_counts),
                                                  global_bcs,
                                                  MpiTest::neighbours(communicator),
                                                  dimensions,

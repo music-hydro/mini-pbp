@@ -26,8 +26,8 @@ TEST_CASE_METHOD(MpiTest, "PressureCSRMatrix::neighbourLinkWeights returns the c
                                                    GhostBoundaryConditions::EVEN_PARITY,
                                                    GhostBoundaryConditions::EVEN_PARITY});
 
-    std::shared_ptr<GhostExchangePlan> my_plan =
-        std::make_shared<GhostExchangePlan>(global_slab, bcs, neighbours, m_dimensions, m_cartesian_communicator);
+    std::shared_ptr<GhostExchangePlan<double>> my_plan =
+        std::make_shared<GhostExchangePlan<double>>(global_slab, bcs, neighbours, m_dimensions, m_cartesian_communicator);
 
     // Allocate a 1D array equal to the size of a 3D array
     const DirectionalArray<GhostBoundaryConditions> local_bcs = my_plan->localBoundaryConditions();

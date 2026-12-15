@@ -33,24 +33,15 @@ class Array3DWithGhosts : public Array3D<T>
      * @param[in] inner_array - The 3D view of the array without ghost cells.
      * @param[in] plan - The plan defining how ghost cells should be exchanged.
      */
-    Array3DWithGhosts(const Array3D<T>& inner_array, std::shared_ptr<const GhostExchangePlan> plan) :
+    Array3DWithGhosts(const Array3D<T>& inner_array, std::shared_ptr<GhostExchangePlan<T>> plan) :
         Array3D<T>(inner_array),
         m_plan(plan),
-        m_ni(this->m_slab.extent(0)),
-        m_nj(this->m_slab.extent(1)),
-        m_nk(this->m_slab.extent(2)),
-        m_ghosts({Array2D<T>(m_nj, m_nk),
-                  Array2D<T>(m_nj, m_nk),
-                  Array2D<T>(m_ni, m_nk),
-                  Array2D<T>(m_ni, m_nk),
-                  Array2D<T>(m_ni, m_nj),
-                  Array2D<T>(m_ni, m_nj)}),
-        m_boundaries({Array2D<T>(m_nj, m_nk),
-                      Array2D<T>(m_nj, m_nk),
-                      Array2D<T>(m_ni, m_nk),
-                      Array2D<T>(m_ni, m_nk),
-                      Array2D<T>(m_ni, m_nj),
-                      Array2D<T>(m_ni, m_nj)})
+        m_ghosts({Array2D<T>(m_plan->localDomain().extent(1), m_plan->localDomain().extent(2)),
+                  Array2D<T>(m_plan->localDomain().extent(1), m_plan->localDomain().extent(2)),
+                  Array2D<T>(m_plan->localDomain().extent(0), m_plan->localDomain().extent(2)),
+                  Array2D<T>(m_plan->localDomain().extent(0), m_plan->localDomain().extent(2)),
+                  Array2D<T>(m_plan->localDomain().extent(0), m_plan->localDomain().extent(1)),
+                  Array2D<T>(m_plan->localDomain().extent(0), m_plan->localDomain().extent(1))})
     {
         if (this->m_is_sub_array) throw std::invalid_argument("A sub array cannot be used to create an array with ghosts");
     }
@@ -88,7 +79,7 @@ class Array3DWithGhosts : public Array3D<T>
             Direction direction;
             if (!determineAxisDirection(indices[axis], axis, direction)) continue;
 
-            Array2D<T>& current_ghost = ghost(axis, direction);
+            Array2D<T>& current_ghost = m_ghosts.get(axis, direction);
             switch (axis)
             {
                 case 0: return current_ghost(j, k);
@@ -111,7 +102,7 @@ class Array3DWithGhosts : public Array3D<T>
             Direction direction;
             if (!determineAxisDirection(indices[axis], axis, direction)) continue;
 
-            const Array2D<T>& current_ghost = ghost(axis, direction);
+            const Array2D<T>& current_ghost = m_ghosts.get(axis, direction);
             switch (axis)
             {
                 case 0: return current_ghost(j, k);
@@ -138,30 +129,17 @@ class Array3DWithGhosts : public Array3D<T>
     { return m_ghosts.get(axis, direction); }
 
     /**
-     * @brief Get the contiguous boundary plane for a given axis and direction.
-     *
-     * @param[in] axis - The axis who's boundary should be returned {i, j, k} => {0, 1, 2}
-     * @param[in] direction - The direction of the requested axis to be returned.
-     *
-     * @returns A copy of the requested boundary plane.
-     */
-    Array2D<T>& boundary(const unsigned int& axis, const Direction& direction)
-    { return m_boundaries.get(axis, direction); }
-
-    const Array2D<T>& boundary(const unsigned int& axis, const Direction& direction) const
-    { return m_boundaries.get(axis, direction); }
-
-    /**
      * @brief Begin exchanging ghost cells with neighbour ranks according to the plan.
      */
     void beginGhostExchange()
     {
-        if (m_requests.size() > 0) throw std::runtime_error("Ghost exchange requested but exchange is already in progress.");
+        m_plan->ensureNoGhostExchangeInProgress();
 
-        int my_rank           = m_plan->myRank();
         MPI_Comm communicator = m_plan->communicator();
+
         // Fill contiguous boundary slabs
-        updateBoundaries();
+        populateGhostsToSend();
+
         // Exchange ghosts
         for (unsigned int axis = 0; axis < 3; ++axis)
         {
@@ -170,7 +148,7 @@ class Array3DWithGhosts : public Array3D<T>
             if (positive_neighbour_rank != MPI_PROC_NULL)
             {
                 MPI_Request send_request;
-                const Array2D<T>& positive_boundary_plane = boundary(axis, Direction::POSITIVE);
+                const Array2D<T>& positive_boundary_plane = m_plan->ghostToSend(axis, Direction::POSITIVE);
                 int buffer_size                           = positive_boundary_plane.cellSlab().volume();
                 MPI_Isend(positive_boundary_plane.start(),
                           buffer_size,
@@ -179,7 +157,7 @@ class Array3DWithGhosts : public Array3D<T>
                           Direction::POSITIVE,
                           communicator,
                           &send_request);
-                m_requests.push_back(send_request);
+                m_plan->addRequest(send_request);
 
                 MPI_Request recv_request;
                 const Array2D<T>& positive_ghost_plane = ghost(axis, Direction::POSITIVE);
@@ -190,7 +168,7 @@ class Array3DWithGhosts : public Array3D<T>
                           Direction::NEGATIVE,
                           communicator,
                           &recv_request);
-                m_requests.push_back(recv_request);
+                m_plan->addRequest(recv_request);
             }
             else
                 applyBoundaryConditions(axis, Direction::POSITIVE);
@@ -199,7 +177,7 @@ class Array3DWithGhosts : public Array3D<T>
             if (negative_neighbour_rank != MPI_PROC_NULL)
             {
                 MPI_Request send_request;
-                const Array2D<T>& negative_boundary_plane = boundary(axis, Direction::NEGATIVE);
+                const Array2D<T>& negative_boundary_plane = m_plan->ghostToSend(axis, Direction::NEGATIVE);
                 int buffer_size                           = negative_boundary_plane.cellSlab().volume();
                 MPI_Isend(negative_boundary_plane.start(),
                           buffer_size,
@@ -208,7 +186,7 @@ class Array3DWithGhosts : public Array3D<T>
                           Direction::NEGATIVE,
                           communicator,
                           &send_request);
-                m_requests.push_back(send_request);
+                m_plan->addRequest(send_request);
 
                 MPI_Request recv_request;
                 const Array2D<T>& negative_ghost_plane = ghost(axis, Direction::NEGATIVE);
@@ -219,7 +197,7 @@ class Array3DWithGhosts : public Array3D<T>
                           Direction::POSITIVE,
                           communicator,
                           &recv_request);
-                m_requests.push_back(recv_request);
+                m_plan->addRequest(recv_request);
             }
             else
                 applyBoundaryConditions(axis, Direction::NEGATIVE);
@@ -230,17 +208,7 @@ class Array3DWithGhosts : public Array3D<T>
      * @brief Wait for ghost exchanged to finish.
      */
     void finaliseGhostExchange()
-    {
-        int my_rank = m_plan->myRank();
-        for (int ridx = 0; ridx < m_requests.size(); ridx++)
-        {
-            int result = MPI_Wait(&m_requests[ridx], MPI_STATUS_IGNORE);
-            if (result != MPI_SUCCESS) throw std::runtime_error("Ghost exchange failed for rank " + std::to_string(my_rank));
-        }
-
-        // Empty requests once complete
-        m_requests.clear();
-    }
+    { m_plan->finaliseGhostExchange(); }
 
     /**
      * @brief Exchange ghost cells with neighbour ranks according to the plan and ensure exchange is finalised.
@@ -254,7 +222,7 @@ class Array3DWithGhosts : public Array3D<T>
     /**
      * @brief Get the ghost exchange plan for this array
      */
-    const GhostExchangePlan& plan() const
+    const GhostExchangePlan<T>& plan() const
     { return *m_plan; }
 
   private:
@@ -295,14 +263,14 @@ class Array3DWithGhosts : public Array3D<T>
      *          array are copied to the contiguous boundary arrays ready for
      *          sending.
      */
-    void updateBoundaries()
+    void populateGhostsToSend()
     {
         int i0 = this->m_slab.start(0), j0 = this->m_slab.start(1), k0 = this->m_slab.start(2);
         int in = this->m_slab.end(0), jn = this->m_slab.end(1), kn = this->m_slab.end(2);
         // Populate the contiguous boundary planes within m_boundaries
         // axis i
-        Array2D<T>& i_negative_boundary = boundary(0U, Direction::NEGATIVE);
-        Array2D<T>& i_positive_boundary = boundary(0U, Direction::POSITIVE);
+        Array2D<T>& i_negative_boundary = m_plan->ghostToSend(0U, Direction::NEGATIVE);
+        Array2D<T>& i_positive_boundary = m_plan->ghostToSend(0U, Direction::POSITIVE);
         for (int k = k0; k < kn; k++)
         {
             for (int j = j0; j < jn; j++)
@@ -313,8 +281,8 @@ class Array3DWithGhosts : public Array3D<T>
             }
         }
         // axis j
-        Array2D<T>& j_negative_boundary = boundary(1U, Direction::NEGATIVE);
-        Array2D<T>& j_positive_boundary = boundary(1U, Direction::POSITIVE);
+        Array2D<T>& j_negative_boundary = m_plan->ghostToSend(1U, Direction::NEGATIVE);
+        Array2D<T>& j_positive_boundary = m_plan->ghostToSend(1U, Direction::POSITIVE);
         for (int k = k0; k < kn; k++)
         {
             for (int i = i0; i < in; i++)
@@ -325,8 +293,8 @@ class Array3DWithGhosts : public Array3D<T>
             }
         }
         // axis k
-        Array2D<T>& k_negative_boundary = boundary(2U, Direction::NEGATIVE);
-        Array2D<T>& k_positive_boundary = boundary(2U, Direction::POSITIVE);
+        Array2D<T>& k_negative_boundary = m_plan->ghostToSend(2U, Direction::NEGATIVE);
+        Array2D<T>& k_positive_boundary = m_plan->ghostToSend(2U, Direction::POSITIVE);
         for (int j = j0; j < jn; j++)
         {
             for (int i = i0; i < in; i++)
@@ -347,7 +315,7 @@ class Array3DWithGhosts : public Array3D<T>
     void applyBoundaryConditions(unsigned int axis, Direction direction)
     {
         Array2D<T> ghost_plane     = m_ghosts.get(axis, direction);
-        Array2D<T> boundary_plane  = m_boundaries.get(axis, direction);
+        Array2D<T> ghost_to_send   = m_plan->ghostToSend(axis, direction);
         GhostBoundaryConditions bc = m_plan->localBoundaryConditions().get(axis, direction);
 
         T parity;
@@ -358,19 +326,13 @@ class Array3DWithGhosts : public Array3D<T>
         else
             throw std::runtime_error("Invalid boundary condition: " + std::to_string((int)bc));
 
-        boundary_plane.deepCopy(ghost_plane, parity);
+        ghost_to_send.deepCopy(ghost_plane, parity);
     }
 
-    std::shared_ptr<const GhostExchangePlan> m_plan;
-    const unsigned int m_ni;
-    const unsigned int m_nj;
-    unsigned int m_nk;
-    /// @brief The ghost cells and cells on the boundary of the domain owned by this array.
+    /// @brief The ghost exchange plan this array abides by.
+    std::shared_ptr<GhostExchangePlan<T>> m_plan;
+    /// @brief Persistent store of the ghost cells.
     DirectionalArray<Array2D<T>> m_ghosts;
-    /// @brief The cells on the boundary of the domain owned by this array.
-    DirectionalArray<Array2D<T>> m_boundaries;
-    /// @brief Ghost exchange MPI requests to be waited on
-    std::vector<MPI_Request> m_requests;
 };
 
 #endif  // Array3DWithGhosts_H

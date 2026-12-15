@@ -153,13 +153,13 @@ class PackedVariablesWithGhosts : public BasePackedVariables<Array3DWithGhosts<d
                               const unsigned int ni,
                               const unsigned int nj,
                               const unsigned int nk,
-                              std::shared_ptr<const GhostExchangePlan> plan) :
+                              std::shared_ptr<GhostExchangePlan<double>> plan) :
         BasePackedVariables<Array3DWithGhosts<double>>(packed_variables_1D, ni, nj, nk),
         m_plan(plan)
     { populatePackedArrays(); }
 
   private:
-    std::shared_ptr<const GhostExchangePlan> m_plan;
+    std::shared_ptr<GhostExchangePlan<double>> m_plan;
 
     /**
      * @copydoc BasePackedVariables::populatePackedArrays
@@ -171,8 +171,7 @@ class PackedVariablesWithGhosts : public BasePackedVariables<Array3DWithGhosts<d
         for (unsigned int ivar = 0; ivar < m_num_variables; ivar++)
         {
             Array3D<double> new_inner_array(m_ni, m_nj, m_nk, &m_data_origin[domain_size * ivar]);
-            std::shared_ptr<Array3DWithGhosts<double>> new_array_with_ghosts =
-                std::make_shared<Array3DWithGhosts<double>>(new_inner_array, m_plan);
+            std::shared_ptr<Array3DWithGhosts<double>> new_array_with_ghosts = std::make_shared<Array3DWithGhosts<double>>(new_inner_array, m_plan);
             m_packed_arrays.push_back(new_array_with_ghosts);
         }
     }

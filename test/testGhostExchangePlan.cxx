@@ -10,20 +10,20 @@
 #include <type_traits>
 
 // Test copy and move constructors have been deleted
-static_assert(!std::is_copy_constructible_v<GhostExchangePlan>);
-static_assert(!std::is_copy_assignable_v<GhostExchangePlan>);
-static_assert(!std::is_move_constructible_v<GhostExchangePlan>);
-static_assert(!std::is_move_assignable_v<GhostExchangePlan>);
+static_assert(!std::is_copy_constructible_v<GhostExchangePlan<double>>);
+static_assert(!std::is_copy_assignable_v<GhostExchangePlan<double>>);
+static_assert(!std::is_move_constructible_v<GhostExchangePlan<double>>);
+static_assert(!std::is_move_assignable_v<GhostExchangePlan<double>>);
 
 TEST_CASE_METHOD(MpiTest, "Only one instance of GhostExchangePlan can exists at any time")
 {
     {
-        GhostExchangePlan plan_1(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
+        GhostExchangePlan<double> plan_1(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
         REQUIRE_THROWS_WITH(
-            GhostExchangePlan(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator),
+            GhostExchangePlan<double>(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator),
             Catch::Matchers::ContainsSubstring("GhostExchangePlan instance already exists"));
     }
-    REQUIRE_NOTHROW(GhostExchangePlan(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator));
+    REQUIRE_NOTHROW(GhostExchangePlan<double>(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator));
 }
 
 TEST_CASE_METHOD(MpiTest, "GhostExchangePlan::neighbourCellPosition returns the correct positions")
@@ -45,7 +45,7 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan::neighbourCellPosition returns the 
          GhostBoundaryConditions::ODD_PARITY,
          GhostBoundaryConditions::ODD_PARITY}
     };
-    GhostExchangePlan my_plan(global_slab, global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
+    GhostExchangePlan<double> my_plan(global_slab, global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
     Slab local_domain = my_plan.localDomain();
 
     // Test one axis at a time
@@ -136,7 +136,7 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Constructor throws for boundary wit
     }
 
     REQUIRE_THROWS_WITH(
-        GhostExchangePlan(m_global_domain_slab, global_bcs, invalid_neighbours, m_dimensions, m_cartesian_communicator),
+        GhostExchangePlan<double>(m_global_domain_slab, global_bcs, invalid_neighbours, m_dimensions, m_cartesian_communicator),
         Catch::Matchers::ContainsSubstring(expected_error_message));
 }
 
@@ -147,7 +147,7 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Verify local domain and bcs are cor
 
     // No divisible by 8 to allow testing where the remainder is placed.
     Slab global_domain({0, 0, 0}, {31, 41, 31});
-    GhostExchangePlan plan(global_domain, global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
+    GhostExchangePlan<double> plan(global_domain, global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
 
     // Expected result will differ for each rank depending on the total number of ranks
     int num_ranks;

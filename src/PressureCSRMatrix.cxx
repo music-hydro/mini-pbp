@@ -5,7 +5,7 @@ void PressureCSRMatrix::assembleMatrix(const Array3D<DirectionalArray<double>>& 
     Array3DWithGhosts<double> solution_rho    = m_pbp->solution().singleVariableView(PhysicsBasedPreconditioner::n_rho());
     const Array3D<double> squared_sound_speed = m_pbp->squaredSoundSpeed();
 
-    const GhostExchangePlan& plan = solution_rho.plan();
+    const GhostExchangePlan<double>& plan = solution_rho.plan();
     solution_rho.beginGhostExchange();
 
     m_global_pressure_column_indices.clear();

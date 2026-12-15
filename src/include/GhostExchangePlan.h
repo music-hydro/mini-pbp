@@ -7,7 +7,9 @@
 #ifndef GhostExchangePlan_H
 #define GhostExchangePlan_H
 
+#include "Array2D.h"
 #include "DirectionalArray.h"
+#include "MpiType.h"
 #include "Slab.h"
 #include <array>
 #include <mpi.h>
@@ -22,6 +24,7 @@ enum GhostBoundaryConditions
     INNER         ///< Ghost cells are exchanged with neighbouring cells at an inner boundary.
 };
 
+template<typename T>
 class GhostExchangePlan
 {
     friend class Array3DWithGhostsTest;
@@ -54,7 +57,13 @@ class GhostExchangePlan
         m_global_domain(global_domain),
         m_local_domain(determineLocalDomain()),
         m_global_boundary_conditions(global_boundary_conditions),
-        m_local_boundary_conditions(determineLocalBCs())
+        m_local_boundary_conditions(determineLocalBCs()),
+        m_ghosts_to_send({Array2D<T>(m_local_domain.extent(1), m_local_domain.extent(2)),
+                          Array2D<T>(m_local_domain.extent(1), m_local_domain.extent(2)),
+                          Array2D<T>(m_local_domain.extent(0), m_local_domain.extent(2)),
+                          Array2D<T>(m_local_domain.extent(0), m_local_domain.extent(2)),
+                          Array2D<T>(m_local_domain.extent(0), m_local_domain.extent(1)),
+                          Array2D<T>(m_local_domain.extent(0), m_local_domain.extent(1))})
     {
     }
 
@@ -157,6 +166,48 @@ class GhostExchangePlan
     Slab localDomain() const
     { return m_local_domain; }
 
+    /**
+     * @brief Get a new request to the list of requests
+     */
+    void addRequest(MPI_Request request)
+    { return m_requests.push_back(request); }
+
+    /**
+     * @brief Get a ghost plane to be sent for a given axis and direction.
+     *
+     * @param[in] axis - The axis who's plane should be returned {i, j, k} => {0, 1, 2}
+     * @param[in] direction - The direction of the requested axis to be returned.
+     *
+     * @returns A copy of the requested boundary plane.
+     */
+    Array2D<T>& ghostToSend(const unsigned int& axis, const Direction& direction)
+    { return m_ghosts_to_send.get(axis, direction); }
+
+    const Array2D<T>& ghostToSend(const unsigned int& axis, const Direction& direction) const
+    { return m_ghosts_to_send.get(axis, direction); }
+
+    /**
+     * @brief Returns a bool to indicate if a ghost exchange is in progress.
+     */
+    void ensureNoGhostExchangeInProgress() const
+    {
+        if (m_requests.size() > 0) throw std::runtime_error("Ghost exchange requested but exchange is already in progress.");
+    }
+
+    /**
+     * @brief Wait for ghost exchanged to finish.
+     */
+    void finaliseGhostExchange()
+    {
+        for (int ridx = 0; ridx < m_requests.size(); ridx++)
+        {
+            int result = MPI_Wait(&m_requests[ridx], MPI_STATUS_IGNORE);
+            if (result != MPI_SUCCESS) throw std::runtime_error("Ghost exchange failed for rank " + std::to_string(m_my_rank));
+        }
+        // Empty requests once complete
+        m_requests.clear();
+    }
+
   private:
     /**
      * @brief RAII guard ensuring that only one instance of a class exists at a time.
@@ -212,6 +263,10 @@ class GhostExchangePlan
     const DirectionalArray<GhostBoundaryConditions> m_global_boundary_conditions;
     /// @brief The boundary conditions for the local domain for the current rank.
     const DirectionalArray<GhostBoundaryConditions> m_local_boundary_conditions;
+    /// @brief The cells on the boundary of the domain owned by this array.
+    DirectionalArray<Array2D<T>> m_ghosts_to_send;
+    /// @brief Ghost exchange MPI requests to be waited on
+    std::vector<MPI_Request> m_requests;
 
     /**
      * @brief Get the rank of the current MPI process in the communicator
