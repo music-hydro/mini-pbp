@@ -13,8 +13,7 @@ PhysicsBasedPreconditioner::PhysicsBasedPreconditioner(const double dt,
                                                        const std::array<double, 3> cell_widths,
                                                        PackedVariablesWithGhosts& solution,
                                                        PackedVariables& solution_dPd,
-                                                       Array3D<double>& squared_sound_speed,
-                                                       const unsigned int prec_nvar) :
+                                                       Array3D<double>& squared_sound_speed) :
     m_dt(dt),
     m_ndim(ndim),
     m_nmom(nmom),
@@ -22,8 +21,7 @@ PhysicsBasedPreconditioner::PhysicsBasedPreconditioner(const double dt,
     m_cell_widths(cell_widths),
     m_solution(solution),
     m_solution_dPd(solution_dPd),
-    m_squared_sound_speed(squared_sound_speed),
-    m_prec_nvar(prec_nvar)
+    m_squared_sound_speed(squared_sound_speed)
 {
     if (m_ndim != 2 && m_ndim != 3) { throw std::invalid_argument("ndim must be 2 or 3"); }
     if (m_nmom != 2 && m_nmom != 3) { throw std::invalid_argument("nmom must be 2 or 3"); }
@@ -52,8 +50,7 @@ PhysicsBasedPreconditioner::PhysicsBasedPreconditioner(const double dt,
 
 void PhysicsBasedPreconditioner::setPressureRHS(const Array3D<double>& delta_rho,
                                                 const Array3D<double>& delta_energy,
-                                                Array3D<double>& rhs_pressure,
-                                                Array3D<double>& rhs_energy)
+                                                Array3D<double>& rhs_pressure)
 {
     const Array3D<double> solution_dPdrho    = m_solution_dPd.singleVariableView(n_dPdrho());
     const Array3D<double> solution_dPdenergy = m_solution_dPd.singleVariableView(n_dPdenergy());
@@ -71,25 +68,11 @@ void PhysicsBasedPreconditioner::setPressureRHS(const Array3D<double>& delta_rho
             }
         }
     }
-
-    if (m_prec_nvar == 2) { delta_energy.deepCopy(rhs_energy, -1.0); }
 }
 
 void PhysicsBasedPreconditioner::reconstructEnergyDelta(const Array3D<double>& preconditioned_delta_pressure,
-                                                        const Array3D<double>& preconditioned_delta_energy,
                                                         const Array3D<double>& dp_rhs_press,
                                                         Array3D<double>& delta_energy)
-{
-    if (m_prec_nvar == 1) { calculateEnergyDelta(preconditioned_delta_pressure, dp_rhs_press, delta_energy); }
-    else
-    {
-        preconditioned_delta_energy.deepCopy(delta_energy);
-    }
-}
-
-void PhysicsBasedPreconditioner::calculateEnergyDelta(const Array3D<double>& preconditioned_delta_pressure,
-                                                      const Array3D<double>& dp_rhs_press,
-                                                      Array3D<double>& delta_energy)
 {
     const Array3D<double> solution_pressure = m_solution.singleVariableView(n_pressure());
     const Array3D<double> solution_rho      = m_solution.singleVariableView(n_rho());
