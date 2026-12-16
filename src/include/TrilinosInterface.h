@@ -37,6 +37,25 @@ class TrilinosInterface
                                    const Array3D<double>& squared_sound_speed);
 
     /**
+     * @brief Get the weights associated with links to neighbouring cells.
+     *
+     * @details 0 for reflective global boundaries, 1 otherwise.
+     *
+     * @param[in] i - The cell index in the first dimension.
+     * @param[in] j - The cell index in the second dimension.
+     * @param[in] k - The cell index in the third dimension.
+     * @param[in] local_domain - The local domain defining the cells for the current rank.
+     * @param[in] local_bcs - The local boundary conditions used to define if we are at an inner boundary.
+     *
+     * @returns The weights in each direction
+     */
+    DirectionalArray<double> neighbourLinkWeights(const int i,
+                                                  const int j,
+                                                  const int k,
+                                                  const Slab& local_domain,
+                                                  const DirectionalArray<BoundaryConditions> local_bcs) const;
+
+    /**
      * @brief Get a read-only version of the pressure matrix to be sent to the solver.
      */
     const std::vector<double>& pressureMatrix() const

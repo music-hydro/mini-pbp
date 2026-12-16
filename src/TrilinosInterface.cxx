@@ -28,8 +28,13 @@ void TrilinosInterface::assembleCSRPressureMatrix(Array3DWithGhosts<double>& sol
             for (int i = cell_slab.start(0); i < cell_slab.end(0); ++i)
             {
 
-                const DirectionalArray<double> pressure_coefficients = pressureCoefficients(
-                    i, j, k, solution_rho, laplacian_coefficients(i, j, k), solution_rho.neighbourLinkWeights(i, j, k, ndim));
+                const DirectionalArray<double> pressure_coefficients =
+                    pressureCoefficients(i,
+                                         j,
+                                         k,
+                                         solution_rho,
+                                         laplacian_coefficients(i, j, k),
+                                         neighbourLinkWeights(i, j, k, cell_slab, plan.localBoundaryConditions()));
                 const double J_PP = -dt * squared_sound_speed(i, j, k);
 
                 double pressure_coefficient_sum = 0.0;
@@ -126,4 +131,38 @@ void TrilinosInterface::addPressureMatrixElement(long long column, double pressu
     if (column < 0 || column >= m_pbp->solution().totalDataSize()) return;
     m_global_pressure_column_indices.push_back(column);
     m_pressure_matrix.push_back(pressure);
+}
+
+DirectionalArray<double> TrilinosInterface::neighbourLinkWeights(const int i,
+                                                                 const int j,
+                                                                 const int k,
+                                                                 const Slab& local_domain,
+                                                                 const DirectionalArray<BoundaryConditions> local_bcs) const
+{
+    DirectionalArray<double> weights;
+    weights.fill(0.0);
+    std::array<int, 3> indices                    = {i, j, k};
+    const DirectionalArray<bool> bc_is_reflective = m_pbp->bc_is_reflective();
+    for (int axis = 0; axis < m_pbp->ndim(); axis++)
+    {
+        weights.get(axis, Direction::NEGATIVE) =
+            // Is on the -ve boundary of the cell
+            (indices[axis] == local_domain.start(axis) &&
+             // Is a -ve boundary is reflective
+             bc_is_reflective.get(axis, Direction::NEGATIVE) &&
+             // Is on the -ve edge of the global domain
+             local_bcs.get(axis, Direction::NEGATIVE) != BoundaryConditions::INNER) ?
+                0.0 :
+                1.0;
+        weights.get(axis, Direction::POSITIVE) =
+            // Is on the +ve boundary of the cell
+            (indices[axis] == local_domain.end(axis) - 1 &&
+             // Is a +ve boundary is reflective
+             bc_is_reflective.get(axis, Direction::POSITIVE) &&
+             // Is on the +ve edge of the global domain
+             local_bcs.get(axis, Direction::POSITIVE) != BoundaryConditions::INNER) ?
+                0.0 :
+                1.0;
+    }
+    return weights;
 }
