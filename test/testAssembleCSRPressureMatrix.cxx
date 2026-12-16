@@ -5,6 +5,7 @@
 #include "fixtures/PhysicsBasedPreconditionerTest.cxx"
 #include "GhostExchangePlan.h"
 #include "PhysicsBasedPreconditioner.h"
+#include "TrilinosInterface.h"
 #include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -28,6 +29,7 @@ struct AssemblePressureMatrixTestSetup
     std::vector<double> squared_sound_speed_data;
     Array3D<double> squared_sound_speed;
     PhysicsBasedPreconditioner pbp;
+    TrilinosInterface interface;
 
     AssemblePressureMatrixTestSetup(const double dt,
                                     const int ndim,
@@ -51,7 +53,8 @@ struct AssemblePressureMatrixTestSetup
         solution(solution_data, nc[0], nc[1], nc[2], plan),
         solution_dPd(solution_dPd_data, nc[0], nc[1], nc[2]),
         squared_sound_speed(nc[0], nc[1], nc[2], squared_sound_speed_data),
-        pbp(dt, ndim, nmom, mhd_enabled, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed)
+        pbp(dt, ndim, nmom, mhd_enabled, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed),
+        interface(pbp)
     {
         for (int cell_idx = 0; cell_idx < size; cell_idx++)
         {
@@ -65,14 +68,14 @@ struct AssemblePressureMatrixTestSetup
 
     void checkRow(int local_row, int expected_row, std::vector<int> expected_columns, std::vector<double> expected_values)
     {
-        REQUIRE(pbp.globalPressureRowIndices().at(local_row) == expected_row);
-        size_t begin = pbp.globalPressureRowOffsets().at(local_row);
-        size_t end   = pbp.globalPressureRowOffsets().at(local_row + 1);
+        REQUIRE(interface.globalPressureRowIndices().at(local_row) == expected_row);
+        size_t begin = interface.globalPressureRowOffsets().at(local_row);
+        size_t end   = interface.globalPressureRowOffsets().at(local_row + 1);
         REQUIRE(end - begin == expected_columns.size());
         for (size_t n = 0; n < expected_columns.size(); n++)
         {
-            CHECK(pbp.globalPressureColumnIndices()[begin + n] == expected_columns[n]);
-            CHECK(pbp.pressureMatrixForSolver()[begin + n] == expected_values[n]);
+            CHECK(interface.globalPressureColumnIndices()[begin + n] == expected_columns[n]);
+            CHECK(interface.pressureMatrix()[begin + n] == expected_values[n]);
         }
     }
 };
@@ -96,10 +99,10 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 3D")
     Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
     solution_rho_with_ghosts(1, 1, 1)                  = 3.0;
 
-    setup.pbp.assemblePressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
+    setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
 
     // 4 faces and one centre value for each cell
-    REQUIRE(setup.pbp.pressureMatrixForSolver().size() == ni * nj * nk * 7);
+    REQUIRE(setup.interface.pressureMatrix().size() == ni * nj * nk * 7);
     setup.checkRow(0, 0, {0, 2, 1, 6, 3, 18, 9}, {26, -4, -4, -4, -4, -4, -4});
 
     // Verify coefficients are weighted by rho / rho_face
@@ -129,10 +132,10 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 2D")
     AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0);
     Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
 
-    setup.pbp.assemblePressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
+    setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
 
     // 4 faces and one centre value for each cell
-    REQUIRE(setup.pbp.pressureMatrixForSolver().size() == ni * nj * 5);
+    REQUIRE(setup.interface.pressureMatrix().size() == ni * nj * 5);
     setup.checkRow(0, 0, {0, 2, 1, 6, 3}, {18, -4, -4, -4, -4});
     setup.checkRow(4, 4, {4, 3, 5, 1, 7}, {18, -4, -4, -4, -4});
 }
@@ -164,10 +167,10 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix open boundary keep
     AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0);
     Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
 
-    setup.pbp.assemblePressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
+    setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
 
     // All centres and faces minus the faces on each global boundary
-    REQUIRE(setup.pbp.pressureMatrixForSolver().size() == 135);
+    REQUIRE(setup.interface.pressureMatrix().size() == 135);
     // Corner cell: no neighbours outside the domain, but the diagonal still has all 6 faces
     setup.checkRow(0, 0, {0, 1, 3, 9}, {expected_pressure_at_edge, -4, -4, -4});
     setup.checkRow(26, 26, {26, 25, 23, 17}, {expected_pressure_at_edge, -4, -4, -4});
@@ -209,12 +212,12 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix satisfies the Robe
     setup.solution_dPd.singleVariableView(PhysicsBasedPreconditioner::n_dPdenergy()).fill(0);
     setup.solution_dPd.singleVariableView(PhysicsBasedPreconditioner::n_dPdrho()).fill(0);
 
-    setup.pbp.assemblePressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
+    setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
 
-    const std::vector<double>& actual_pressure_matrix_for_solver        = setup.pbp.pressureMatrixForSolver();
-    const std::vector<long long>& actual_global_pressure_column_indices = setup.pbp.globalPressureColumnIndices();
-    const std::vector<long long>& actual_global_pressure_row_indices    = setup.pbp.globalPressureRowIndices();
-    const std::vector<long long>& actual_global_pressure_row_offsets    = setup.pbp.globalPressureRowOffsets();
+    const std::vector<double>& actual_pressure_matrix_for_solver        = setup.interface.pressureMatrix();
+    const std::vector<long long>& actual_global_pressure_column_indices = setup.interface.globalPressureColumnIndices();
+    const std::vector<long long>& actual_global_pressure_row_indices    = setup.interface.globalPressureRowIndices();
+    const std::vector<long long>& actual_global_pressure_row_offsets    = setup.interface.globalPressureRowOffsets();
 
     // MUSIC matrix rows of this rank (before the D A D scaling): global row, global column, value
     std::string expected_output_file = TEST_DATA_DIR "/assemble_pressure_matrix_roberts_dynamo_" + std::to_string(num_ranks) +
