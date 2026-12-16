@@ -93,14 +93,14 @@ DirectionalArray<double> TrilinosInterface::pressureCoefficients(const int& i,
     DirectionalArray<double> rho_face;
     rho_face.fill(rho);
 
-    rho_face.get(0, Direction::NEGATIVE) = (solution_rho(i, j, k) + solution_rho(i - 1, j, k)) * 0.5;
-    rho_face.get(0, Direction::POSITIVE) = (solution_rho(i + 1, j, k) + solution_rho(i, j, k)) * 0.5;
-    rho_face.get(1, Direction::NEGATIVE) = (solution_rho(i, j, k) + solution_rho(i, j - 1, k)) * 0.5;
-    rho_face.get(1, Direction::POSITIVE) = (solution_rho(i, j + 1, k) + solution_rho(i, j, k)) * 0.5;
+    rho_face.get(0, Direction::NEGATIVE) = (rho + solution_rho(i - 1, j, k)) * 0.5;
+    rho_face.get(0, Direction::POSITIVE) = (rho + solution_rho(i + 1, j, k)) * 0.5;
+    rho_face.get(1, Direction::NEGATIVE) = (rho + solution_rho(i, j - 1, k)) * 0.5;
+    rho_face.get(1, Direction::POSITIVE) = (rho + solution_rho(i, j + 1, k)) * 0.5;
     if (m_pbp->ndim() == 3)
     {
-        rho_face.get(2, Direction::NEGATIVE) = (solution_rho(i, j, k) + solution_rho(i, j, k - 1)) * 0.5;
-        rho_face.get(2, Direction::POSITIVE) = (solution_rho(i, j, k + 1) + solution_rho(i, j, k)) * 0.5;
+        rho_face.get(2, Direction::NEGATIVE) = (rho + solution_rho(i, j, k - 1)) * 0.5;
+        rho_face.get(2, Direction::POSITIVE) = (rho + solution_rho(i, j, k + 1)) * 0.5;
     }
 
     for (int signed_axis = 0; signed_axis < 6; ++signed_axis)
