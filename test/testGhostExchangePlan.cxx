@@ -49,7 +49,7 @@ TEST_CASE_METHOD(MpiTest, "Array3DWithGhosts::neighbourCellPosition returns the 
             for (unsigned int other_axis = 0; other_axis < 3; ++other_axis)
                 expected[other_axis] = local_domain.start(other_axis) + local_cell[other_axis];
 
-            // Check the current rank is at a global boundary in the current direction
+            // Check if the current rank is at a global boundary in the current direction
             const bool rank_at_global_boundary = direction == Direction::NEGATIVE ?
                                                      m_cartesian_coordinates[axis] == 0 :
                                                      m_cartesian_coordinates[axis] == m_dimensions[axis] - 1;
