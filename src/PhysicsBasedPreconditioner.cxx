@@ -14,7 +14,8 @@ PhysicsBasedPreconditioner::PhysicsBasedPreconditioner(const double dt,
                                                        const std::array<double, 3> cell_widths,
                                                        PackedVariablesWithGhosts& solution,
                                                        PackedVariables& solution_dPd,
-                                                       Array3D<double>& squared_sound_speed) :
+                                                       Array3D<double>& squared_sound_speed,
+                                                       const DirectionalArray<bool> bc_is_reflective) :
     m_dt(dt),
     m_ndim(ndim),
     m_nmom(nmom),
@@ -22,7 +23,8 @@ PhysicsBasedPreconditioner::PhysicsBasedPreconditioner(const double dt,
     m_cell_widths(cell_widths),
     m_solution(solution),
     m_solution_dPd(solution_dPd),
-    m_squared_sound_speed(squared_sound_speed)
+    m_squared_sound_speed(squared_sound_speed),
+    m_bc_is_reflective(bc_is_reflective)
 {
     if (m_ndim != 2 && m_ndim != 3) { throw std::invalid_argument("ndim must be 2 or 3"); }
     if (m_nmom != 2 && m_nmom != 3) { throw std::invalid_argument("nmom must be 2 or 3"); }

@@ -39,7 +39,8 @@ struct AssemblePressureMatrixTestSetup
                                     const std::array<int, 3>& cell_counts,
                                     const double laplacian_coefficients_value,
                                     const double sol_rho_value,
-                                    const double squared_sound_speed_value) :
+                                    const double squared_sound_speed_value,
+                                    const DirectionalArray<bool> bc_is_reflective) :
         dimensions(MpiTest::createCartesianDimensions()),
         communicator(MpiTest::createCartesianTopology(dimensions, global_bcs)),
         plan(Slab({0, 0, 0}, cell_counts), global_bcs, MpiTest::neighbours(communicator), dimensions, communicator),
@@ -53,7 +54,7 @@ struct AssemblePressureMatrixTestSetup
         solution(solution_data, nc[0], nc[1], nc[2], plan),
         solution_dPd(solution_dPd_data, nc[0], nc[1], nc[2]),
         squared_sound_speed(nc[0], nc[1], nc[2], squared_sound_speed_data),
-        pbp(dt, ndim, nmom, mhd_enabled, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed),
+        pbp(dt, ndim, nmom, mhd_enabled, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed, bc_is_reflective),
         interface(pbp)
     {
         for (int cell_idx = 0; cell_idx < size; cell_idx++)
@@ -94,8 +95,10 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 3D")
     // Periodic in x and y; the k faces are never read in 2D
     DirectionalArray<BoundaryConditions> global_bcs;
     global_bcs.fill(BoundaryConditions::PERIODIC);
+    DirectionalArray<bool> bc_is_reflective;
+    bc_is_reflective.fill(false);
 
-    AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0);
+    AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0, bc_is_reflective);
     Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
     solution_rho_with_ghosts(1, 1, 1)                  = 3.0;
 
@@ -128,8 +131,10 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 2D")
     global_bcs.fill(BoundaryConditions::PERIODIC);
     global_bcs.get(2, Direction::NEGATIVE) = BoundaryConditions::ZERO_DERIVATIVE;
     global_bcs.get(2, Direction::POSITIVE) = BoundaryConditions::ZERO_DERIVATIVE;
+    DirectionalArray<bool> bc_is_reflective;
+    bc_is_reflective.fill(false);
 
-    AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0);
+    AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0, bc_is_reflective);
     Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
 
     setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
@@ -140,7 +145,7 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 2D")
     setup.checkRow(4, 4, {4, 3, 5, 1, 7}, {18, -4, -4, -4, -4});
 }
 
-TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix open boundary keeps the face in the diagonal")
+TEST_CASE("TrilinosInterface::assembleCSRPressureMatrix open boundary keeps the face in the diagonal")
 {
     int num_ranks;
     MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
@@ -152,19 +157,21 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix open boundary keep
     int ni = 3, nj = 3, nk = 3;
 
     DirectionalArray<BoundaryConditions> global_bcs;
+    global_bcs.fill(BoundaryConditions::ZERO_DERIVATIVE);
     double expected_pressure_at_edge;
-    SECTION("ZERO_DERIVATIVE boundary")
+    DirectionalArray<bool> bc_is_reflective;
+    SECTION("Non-reflective")
     {
-        global_bcs.fill(BoundaryConditions::ZERO_DERIVATIVE);
+        bc_is_reflective.fill(false);
         expected_pressure_at_edge = 26.0;
     }
-    SECTION("REFLECTIVE boundary")
+    SECTION("Reflective")
     {
-        global_bcs.fill(BoundaryConditions::REFLECTIVE);
+        bc_is_reflective.fill(true);
         expected_pressure_at_edge = 14.0;
     }
 
-    AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0);
+    AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0, bc_is_reflective);
     Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
 
     setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
@@ -191,9 +198,19 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix satisfies the Robe
     // Initialise problem
     DirectionalArray<BoundaryConditions> global_bcs;
     global_bcs.fill(BoundaryConditions::PERIODIC);
+    DirectionalArray<bool> bc_is_reflective;
+    bc_is_reflective.fill(false);
 
-    AssemblePressureMatrixTestSetup setup(
-        dt, ndim, ndim, mhd_enabled, global_bcs, {global_ni, global_nj, global_nk}, 1.0, 1.0, 2.5266187266788758E007);
+    AssemblePressureMatrixTestSetup setup(dt,
+                                          ndim,
+                                          ndim,
+                                          mhd_enabled,
+                                          global_bcs,
+                                          {global_ni, global_nj, global_nk},
+                                          1.0,
+                                          1.0,
+                                          2.5266187266788758E007,
+                                          bc_is_reflective);
 
     int my_rank;
     MPI_Comm_rank(setup.communicator, &my_rank);

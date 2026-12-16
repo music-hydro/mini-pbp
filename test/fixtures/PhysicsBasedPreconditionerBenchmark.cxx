@@ -62,7 +62,7 @@ class PhysicsBasedPreconditionerBenchmark : protected PhysicsBasedPreconditioner
         rhs_pressure                  = std::make_unique<Array3D<double>>(ni, nj, nk, *rhs_pressure_raw);
 
         pbp = std::make_unique<PhysicsBasedPreconditioner>(
-            dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
+            dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, *bc_is_reflective);
     }
 };
 

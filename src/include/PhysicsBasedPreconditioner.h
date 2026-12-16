@@ -35,7 +35,8 @@ class PhysicsBasedPreconditioner
                                const std::array<double, 3> cell_widths,
                                PackedVariablesWithGhosts& solution,
                                PackedVariables& solution_dPd,
-                               Array3D<double>& squared_sound_speed);
+                               Array3D<double>& squared_sound_speed,
+                               const DirectionalArray<bool> bc_is_reflective);
 
     /**
      * @brief Set the RHS pressure
@@ -127,6 +128,12 @@ class PhysicsBasedPreconditioner
     { return m_ndim; }
 
     /**
+     * @brief Getter for the array defining if boundaries are reflective
+     */
+    const DirectionalArray<bool> bc_is_reflective() const
+    { return m_bc_is_reflective; }
+
+    /**
      * @brief Getter for the number of packed variables in the solution
      */
     static unsigned int num_sol_vars()
@@ -214,6 +221,8 @@ class PhysicsBasedPreconditioner
     PackedVariables m_solution_dPd;
     /// @brief Squared sound speed
     Array3D<double> m_squared_sound_speed;
+    /// @brief Flags indicating if each global boundary is reflective
+    const DirectionalArray<bool> m_bc_is_reflective;
     /// @brief The number of packed variables that must be present in the solution
     static const unsigned int m_num_sol_vars = 6;
     /// @brief The number of packed variables that must be present in the solution gradients

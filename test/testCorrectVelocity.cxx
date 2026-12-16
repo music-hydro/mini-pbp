@@ -73,7 +73,8 @@ struct CorrectVelocityTestSetup
             {0.0625, 0.0625, 0.0625},
             solution,
             solution_dPd,
-            squared_sound_speed)
+            squared_sound_speed,
+            {true, true, true, true, true, true})
     {
     }
 };

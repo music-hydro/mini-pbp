@@ -21,6 +21,14 @@ class PhysicsBasedPreconditionerTest
     std::unique_ptr<PackedVariablesWithGhosts> solution;
     std::unique_ptr<PackedVariables> solution_dPd;
     std::unique_ptr<Array3D<double>> squared_sound_speed;
+    std::unique_ptr<DirectionalArray<bool>> bc_is_reflective;
+
+    PhysicsBasedPreconditionerTest()
+    {
+        bc_is_reflective = std::make_unique<DirectionalArray<bool>>();
+        bc_is_reflective->fill(true);
+    }
+
     const int ndim = 3, nmom = 3;
     const bool use_mhd                      = false;
     double dt                               = 4.5228571428571410E-004;  // Taken from roberts dynamo
