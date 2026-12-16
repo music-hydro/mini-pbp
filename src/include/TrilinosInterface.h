@@ -17,6 +17,8 @@ class TrilinosInterface
   public:
     /**
      * @brief Constructor
+     *
+     * @param[in] pbp - The preconditioner problem to be solved.
      */
     TrilinosInterface(PhysicsBasedPreconditioner& pbp) :
         m_pbp(std::make_unique<PhysicsBasedPreconditioner>(pbp))
@@ -69,6 +71,9 @@ class TrilinosInterface
     const std::vector<long long>& globalPressureRowIndices() const
     { return m_global_pressure_row_indices; }
 
+    /**
+     * @brief Get a read-only version of the pressure row offsets to be sent to the solver.
+     */
     const std::vector<long long>& globalPressureRowOffsets() const
     { return m_global_pressure_row_offsets; }
 
@@ -85,16 +90,17 @@ class TrilinosInterface
     std::vector<long long> m_global_pressure_row_offsets;
 
     /**
-     * @brief Get the pressure coefficients for a given cell
+     * @brief Get the pressure coefficients for a given cell.
      *
      * @param i - The index in the first dimension.
      * @param j - The index in the second dimension.
      * @param k - The index in the third dimension.
+     * @param[in] laplacian_coefficients - The laplacian coefficients.
+     * @param[in] weights - The weights associated with links to neighbouring cells.
      */
     DirectionalArray<double> pressureCoefficients(const int& i,
                                                   const int& j,
                                                   const int& k,
-                                                  const Array3DWithGhosts<double>& solution_rho,
                                                   const DirectionalArray<double>& laplacian_coefficients,
                                                   const DirectionalArray<double>& weights);
 

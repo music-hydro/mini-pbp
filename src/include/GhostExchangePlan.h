@@ -51,6 +51,7 @@ class GhostExchangePlan
      * @param[in] global_domain - The slab which defines the global domain (i.e. including all cells).
      * @param[in] global_boundary_conditions - The global boundary conditions.
      * @param[in] neighbours - The neighbouring MPI ranks for the current process.
+     * @param[in] communicator_dimensions - The dimensions of the MPI communicator.
      * @param[in] communicator - The MPI communicator for this plan.
      */
     GhostExchangePlan(const Slab& global_domain,

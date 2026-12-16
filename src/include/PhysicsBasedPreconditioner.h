@@ -27,6 +27,7 @@ class PhysicsBasedPreconditioner
      * @param[in] solution - The solution containing 3 packed variables (rho, then pressure and then energy)
      * @param[in] solution_dPd - The solution gradients containing 2 packed variables (dPd_rho and then dPd_energy)
      * @param[in] squared_sound_speed - 3D view of the squared sound speed within each each cell.
+     * @param[in] bc_is_reflective - Flags indicating if each global boundary is reflective.
      */
     PhysicsBasedPreconditioner(const double dt,
                                const unsigned int ndim,
@@ -193,6 +194,9 @@ class PhysicsBasedPreconditioner
     static unsigned int n_dPdenergy()
     { return m_n_dPdenergy; }
 
+    /**
+     * @brief Getter for the packed solution array
+     */
     PackedVariablesWithGhosts solution() const
     { return m_solution; }
 
