@@ -99,10 +99,9 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 3D")
     bc_is_reflective.fill(false);
 
     AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0, bc_is_reflective);
-    Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
-    solution_rho_with_ghosts(1, 1, 1)                  = 3.0;
+    setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho())(1, 1, 1) = 3.0;
 
-    setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
+    setup.interface.assembleCSRPressureMatrix(setup.laplacian_coefficients);
 
     // 4 faces and one centre value for each cell
     REQUIRE(setup.interface.pressureMatrix().size() == ni * nj * nk * 7);
@@ -135,9 +134,8 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 2D")
     bc_is_reflective.fill(false);
 
     AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0, bc_is_reflective);
-    Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
 
-    setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
+    setup.interface.assembleCSRPressureMatrix(setup.laplacian_coefficients);
 
     // 4 faces and one centre value for each cell
     REQUIRE(setup.interface.pressureMatrix().size() == ni * nj * 5);
@@ -172,9 +170,8 @@ TEST_CASE("TrilinosInterface::assembleCSRPressureMatrix open boundary keeps the 
     }
 
     AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0, bc_is_reflective);
-    Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
 
-    setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
+    setup.interface.assembleCSRPressureMatrix(setup.laplacian_coefficients);
 
     // All centres and faces minus the faces on each global boundary
     REQUIRE(setup.interface.pressureMatrix().size() == 135);
@@ -221,15 +218,14 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix satisfies the Robe
         setup.laplacian_coefficients_data[cell_idx].fill(2.5600000000000000E+002);
 
     // populate solution arrays
-    Array3DWithGhosts<double> solution_rho_with_ghosts = setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho());
-    solution_rho_with_ghosts.fill(1.0);
+    setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho()).fill(1.0);
     // Fill with something easier to spot as these shouldn't be used by assemblePressureMatrix.
     setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_pressure()).fill(0);
     setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_energy()).fill(0);
     setup.solution_dPd.singleVariableView(PhysicsBasedPreconditioner::n_dPdenergy()).fill(0);
     setup.solution_dPd.singleVariableView(PhysicsBasedPreconditioner::n_dPdrho()).fill(0);
 
-    setup.interface.assembleCSRPressureMatrix(solution_rho_with_ghosts, setup.laplacian_coefficients, setup.squared_sound_speed);
+    setup.interface.assembleCSRPressureMatrix(setup.laplacian_coefficients);
 
     const std::vector<double>& actual_pressure_matrix_for_solver        = setup.interface.pressureMatrix();
     const std::vector<long long>& actual_global_pressure_column_indices = setup.interface.globalPressureColumnIndices();

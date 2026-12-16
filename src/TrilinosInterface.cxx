@@ -1,9 +1,10 @@
 #include "TrilinosInterface.h"
 
-void TrilinosInterface::assembleCSRPressureMatrix(Array3DWithGhosts<double>& solution_rho,
-                                                  const Array3D<DirectionalArray<double>>& laplacian_coefficients,
-                                                  const Array3D<double>& squared_sound_speed)
+void TrilinosInterface::assembleCSRPressureMatrix(const Array3D<DirectionalArray<double>>& laplacian_coefficients)
 {
+    Array3DWithGhosts<double> solution_rho    = m_pbp->solution().singleVariableView(PhysicsBasedPreconditioner::n_rho());
+    const Array3D<double> squared_sound_speed = m_pbp->squaredSoundSpeed();
+
     const GhostExchangePlan& plan = solution_rho.plan();
     solution_rho.exchangeGhosts();
 
@@ -32,7 +33,6 @@ void TrilinosInterface::assembleCSRPressureMatrix(Array3DWithGhosts<double>& sol
                     pressureCoefficients(i,
                                          j,
                                          k,
-                                         solution_rho,
                                          laplacian_coefficients(i, j, k),
                                          neighbourLinkWeights(i, j, k, cell_slab, plan.localBoundaryConditions()));
                 const double J_PP = -dt * squared_sound_speed(i, j, k);
@@ -88,13 +88,13 @@ void TrilinosInterface::assembleCSRPressureMatrix(Array3DWithGhosts<double>& sol
 DirectionalArray<double> TrilinosInterface::pressureCoefficients(const int& i,
                                                                  const int& j,
                                                                  const int& k,
-                                                                 const Array3DWithGhosts<double>& solution_rho,
                                                                  const DirectionalArray<double>& laplacian_coefficients,
                                                                  const DirectionalArray<double>& weights)
 {
     // Coefficients for usual Laplacian operator
-    DirectionalArray<double> coefficients = laplacian_coefficients;
-    double rho                            = solution_rho(i, j, k);
+    const Array3DWithGhosts<double>& solution_rho = m_pbp->solution().singleVariableView(PhysicsBasedPreconditioner::n_rho());
+    DirectionalArray<double> coefficients         = laplacian_coefficients;
+    double rho                                    = solution_rho(i, j, k);
     DirectionalArray<double> rho_face;
     rho_face.fill(rho);
 

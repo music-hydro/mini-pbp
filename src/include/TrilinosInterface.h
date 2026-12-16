@@ -28,13 +28,9 @@ class TrilinosInterface
      *
      * @details This matrix is in CSR form (rows of this rank, global column indices).
      *
-     * @param[in] solution_rho - The solution density
      * @param[in] laplacian_coefficients - The laplacian coefficients.
-     * @param[in] squared_sound_speed - The squared sound speed across the domain.
      */
-    void assembleCSRPressureMatrix(Array3DWithGhosts<double>& solution_rho,
-                                   const Array3D<DirectionalArray<double>>& laplacian_coefficients,
-                                   const Array3D<double>& squared_sound_speed);
+    void assembleCSRPressureMatrix(const Array3D<DirectionalArray<double>>& laplacian_coefficients);
 
     /**
      * @brief Get the weights associated with links to neighbouring cells.

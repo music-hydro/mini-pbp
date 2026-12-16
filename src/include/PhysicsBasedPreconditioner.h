@@ -196,6 +196,11 @@ class PhysicsBasedPreconditioner
     PackedVariablesWithGhosts solution() const
     { return m_solution; }
 
+    /**
+     * @brief Getter for the squared sound speed
+     */
+    Array3D<double> squaredSoundSpeed() const
+    { return m_squared_sound_speed; }
 
   private:
     /**
