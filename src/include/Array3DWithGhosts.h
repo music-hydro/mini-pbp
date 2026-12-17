@@ -254,8 +254,8 @@ class Array3DWithGhosts : public Array3D<T>
     /**
      * @brief Get the ghost exchange plan for this array
      */
-    const std::shared_ptr<GhostExchangePlan> plan() const
-    { return m_plan; }
+    const GhostExchangePlan& plan() const
+    { return *m_plan; }
 
   private:
     /**

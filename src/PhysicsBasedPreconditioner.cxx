@@ -265,7 +265,7 @@ void PhysicsBasedPreconditioner::correctVelocity(Array3DWithGhosts<double>& delt
     const Array3DWithGhosts<double> sol_rho = m_solution.singleVariableView(n_rho());
     delta_pressure.requireSameSlab(sol_rho, "Pressure delta and solution density");
 
-    const DirectionalArray<int>& neighbours = delta_pressure.plan()->neighbours();
+    const DirectionalArray<int>& neighbours = delta_pressure.plan().neighbours();
 
     delta_pressure.exchangeGhostsSynchronously();
 
