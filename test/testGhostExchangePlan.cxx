@@ -8,6 +8,12 @@
 #include <mpi.h>
 #include <string>
 
+// Test copy and move constructors have been deleted
+static_assert(!std::is_copy_constructible_v<GhostExchangePlan>);
+static_assert(!std::is_copy_assignable_v<GhostExchangePlan>);
+static_assert(!std::is_move_constructible_v<GhostExchangePlan>);
+static_assert(!std::is_move_assignable_v<GhostExchangePlan>);
+
 TEST_CASE_METHOD(MpiTest, "Only one instance of GhostExchangePlan can exists at any time")
 {
     {

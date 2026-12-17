@@ -62,6 +62,12 @@ class GhostExchangePlan
     ~GhostExchangePlan()
     { m_instance_exists = false; }
 
+    // Delete copy and move constructors
+    GhostExchangePlan(const GhostExchangePlan&)             = delete;
+    GhostExchangePlan(GhostExchangePlan&&)                  = delete;
+    GhostExchangePlan& operator =(const GhostExchangePlan&) = delete;
+    GhostExchangePlan& operator =(GhostExchangePlan&&)      = delete;
+
     /**
      * @brief Get the global boundary conditions for this plan.
      *
