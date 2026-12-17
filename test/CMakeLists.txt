@@ -75,14 +75,5 @@ set(BENCHMARK_FILES
     "${PROJ_TEST_DIR}/benchmarkPhysicsBasedPreconditioner.cxx"
 )
 
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(GPERFTOOLS REQUIRED IMPORTED_TARGET libprofiler)
-
-find_path(GPERFTOOLS_INCLUDE_DIR gperftools/heap-profiler.h)
-find_library(TCMALLOC_LIBRARY NAMES tcmalloc)
-
-# target_link_libraries(my_app PRIVATE PkgConfig::GPERFTOOLS)
-
 add_executable(mini_pbp_benchmarks ${BENCHMARK_FILES} ${HEADER_FILES} ${IMPLEMENTATION_FILES})
-target_include_directories(mini_pbp_benchmarks PRIVATE "${GPERFTOOLS_INCLUDE_DIR}")
-target_link_libraries(mini_pbp_benchmarks PRIVATE Catch2::Catch2 PkgConfig::GPERFTOOLS "${TCMALLOC_LIBRARY}")
+target_link_libraries(mini_pbp_benchmarks PRIVATE Catch2::Catch2)
