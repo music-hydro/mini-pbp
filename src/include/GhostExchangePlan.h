@@ -267,7 +267,7 @@ class GhostExchangePlan
     const DirectionalArray<GhostBoundaryConditions> m_global_boundary_conditions;
     /// @brief The boundary conditions for the local domain for the current rank.
     const DirectionalArray<GhostBoundaryConditions> m_local_boundary_conditions;
-    /// @brief The cells on the boundary of the domain owned by this array.
+    /// @brief The boundary cells to be sent to neighbouring ghosts.
     DirectionalArray<Array2D<T>> m_ghosts_to_send;
     /// @brief Ghost exchange MPI requests to be waited on
     std::vector<MPI_Request> m_requests;

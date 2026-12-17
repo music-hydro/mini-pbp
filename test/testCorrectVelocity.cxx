@@ -227,8 +227,8 @@ TEST_CASE(
 
     std::array<int, 3> dims                         = MpiTest::createCartesianDimensions();
     MPI_Comm communicator                           = MpiTest::createCartesianTopology(dims, global_bcs);
-    std::shared_ptr<GhostExchangePlan<double>> plan =
-        std::make_shared<GhostExchangePlan<double>>(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
+    std::shared_ptr<GhostExchangePlan<double>> plan = std::make_shared<GhostExchangePlan<double>>(
+        global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
     Slab local_domain                    = plan->localDomain();
     std::array<int, 3> local_cell_counts = {static_cast<int>(local_domain.extent(0)),
                                             static_cast<int>(local_domain.extent(1)),
@@ -241,16 +241,12 @@ TEST_CASE(
     Array3DWithGhosts<double> sol_rho = setup.pbp.solution().singleVariableView(PhysicsBasedPreconditioner::n_rho());
     sol_rho.fill(2.0);
     std::vector<double> delta_pressure_raw(setup.size);
-    // std::vector<double> delta_pressure_raw(local_domain.volume());
     Array3D<double> delta_pressure(setup.nc[0], setup.nc[1], setup.nc[2], delta_pressure_raw);
-    // Array3D<double> delta_pressure(local_domain.extent(0), local_domain.extent(1), local_domain.extent(2), delta_pressure_raw);
     delta_pressure.fill(3.0);
     Array3DWithGhosts<double> delta_pressure_g(delta_pressure, plan);
     delta_pressure_g.exchangeGhostsSynchronously();
     std::vector<double> actual_delta_velocities_raw(setup.nmom * setup.size);
-    // std::vector<double> actual_delta_velocities_raw(setup.nmom * local_domain.volume());
     PackedVariables actual_delta_velocities(actual_delta_velocities_raw, setup.nc[0], setup.nc[1], setup.nc[2]);
-    // PackedVariables actual_delta_velocities(actual_delta_velocities_raw, local_domain.extent(0), local_domain.extent(1), local_domain.extent(2));
     const double initial_vel_value = 1.0;
     for (int vel_idx = 0; vel_idx < setup.nmom; vel_idx++)
         actual_delta_velocities.singleVariableView(vel_idx).fill(initial_vel_value);
