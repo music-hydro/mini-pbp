@@ -187,7 +187,7 @@ class GhostExchangePlan
     { return m_ghosts_to_send.get(axis, direction); }
 
     /**
-     * @brief Returns a bool to indicate if a ghost exchange is in progress.
+     * @brief Ensure no ghost exchanges are in progress, throw if they are.
      */
     void ensureNoGhostExchangeInProgress() const
     {
@@ -195,7 +195,11 @@ class GhostExchangePlan
     }
 
     /**
-     * @brief Wait for ghost exchanged to finish.
+     * @brief Wait for all ghost exchanges to finish.
+     *
+     * @details This is owned by the plan rather than the arrays to ensure only
+     *          one ghost exchange happens at a time since they all reuse the
+     *          same 2D array memory for the ghosts to be sent.
      */
     void finaliseGhostExchange()
     {
@@ -210,7 +214,7 @@ class GhostExchangePlan
 
   private:
     /**
-     * @brief RAII guard ensuring that only one instance of a class exists at a time.
+     * @brief RAII guard to ensure only one instance of the GhostExchangePlan class exists at a time.
      *
      * @details Acquires an instance registration during construction and releases it upon
      *          destruction. If an instance is already registered, construction throws a

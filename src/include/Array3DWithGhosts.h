@@ -137,7 +137,7 @@ class Array3DWithGhosts : public Array3D<T>
 
         MPI_Comm communicator = m_plan->communicator();
 
-        // Fill contiguous boundary slabs
+        // Fill contiguous boundary slabs to be sent to neighbour ghosts
         populateGhostsToSend();
 
         // Exchange ghosts
