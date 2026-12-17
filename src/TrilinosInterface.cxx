@@ -6,7 +6,7 @@ void TrilinosInterface::assembleCSRPressureMatrix(const Array3D<DirectionalArray
     const Array3D<double> squared_sound_speed = m_pbp->squaredSoundSpeed();
 
     const GhostExchangePlan& plan = solution_rho.plan();
-    solution_rho.exchangeGhosts();
+    solution_rho.beginGhostExchange();
 
     m_global_pressure_column_indices.clear();
     m_global_pressure_row_indices.clear();
@@ -18,10 +18,12 @@ void TrilinosInterface::assembleCSRPressureMatrix(const Array3D<DirectionalArray
     const unsigned int n_pressure = PhysicsBasedPreconditioner::n_pressure();
     const double dt               = m_pbp->dt();
     const unsigned int ndim       = m_pbp->ndim();
+    Slab global_slab              = plan.globalDomain();
+    Slab cell_slab                = solution_rho.cellSlab();
+
+    solution_rho.finaliseGhostExchange();
 
     // Fill pressure
-    Slab global_slab = plan.globalDomain();
-    Slab cell_slab   = solution_rho.cellSlab();
     for (int k = cell_slab.start(2); k < cell_slab.end(2); ++k)
     {
         for (int j = cell_slab.start(1); j < cell_slab.end(1); ++j)

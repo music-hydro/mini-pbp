@@ -253,7 +253,7 @@ class Array3DWithGhosts : public Array3D<T>
     /**
      * @brief Get the ghost exchange plan for this array
      */
-    const GhostExchangePlan plan() const
+    const GhostExchangePlan& plan() const
     { return m_plan; }
 
   private:
