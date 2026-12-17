@@ -128,9 +128,7 @@ class BasePackedVariables
         subsetDataOrigin(const BasePackedVariables& parent, const unsigned int first_variable, const unsigned int num_variables)
     {
         if (first_variable > parent.m_num_variables || num_variables > parent.m_num_variables - first_variable)
-        {
             throw std::invalid_argument("Requested packed variable subset is out of range");
-        }
 
         const size_t domain_size = static_cast<size_t>(parent.m_ni) * parent.m_nj * parent.m_nk;
         const size_t offset      = static_cast<size_t>(first_variable) * domain_size;
