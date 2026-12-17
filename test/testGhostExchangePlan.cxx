@@ -8,7 +8,7 @@
 #include <mpi.h>
 #include <string>
 
-TEST_CASE_METHOD(MpiTest, "Array3DWithGhosts::neighbourCellPosition returns the correct positions")
+TEST_CASE_METHOD(MpiTest, "GhostExchangePlan::neighbourCellPosition returns the correct positions")
 {
     int num_ranks;
     MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);

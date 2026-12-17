@@ -9,7 +9,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <vector>
 
-TEST_CASE_METHOD(MpiTest, "Array3DWithGhosts::neighbourLinkWeights returns the correct weights for 2D and 3D")
+TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the correct weights for 2D and 3D")
 {
     // Define the problem
     int global_n = 10;
