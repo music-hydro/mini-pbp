@@ -79,7 +79,7 @@ class Array3DWithGhosts : public Array3D<T>
             Direction direction;
             if (!determineAxisDirection(indices[axis], axis, direction)) continue;
 
-            Array2D<T>& current_ghost = m_ghosts.get(axis, direction);
+            Array2D<T>& current_ghost = ghost(axis, direction);
             switch (axis)
             {
                 case 0: return current_ghost(j, k);
@@ -102,7 +102,7 @@ class Array3DWithGhosts : public Array3D<T>
             Direction direction;
             if (!determineAxisDirection(indices[axis], axis, direction)) continue;
 
-            const Array2D<T>& current_ghost = m_ghosts.get(axis, direction);
+            const Array2D<T>& current_ghost = ghost(axis, direction);
             switch (axis)
             {
                 case 0: return current_ghost(j, k);
@@ -314,7 +314,7 @@ class Array3DWithGhosts : public Array3D<T>
      */
     void applyBoundaryConditions(unsigned int axis, Direction direction)
     {
-        Array2D<T> ghost_plane     = m_ghosts.get(axis, direction);
+        Array2D<T> ghost_plane     = ghost(axis, direction);
         Array2D<T> ghost_to_send   = m_plan->ghostToSend(axis, direction);
         GhostBoundaryConditions bc = m_plan->localBoundaryConditions().get(axis, direction);
 
