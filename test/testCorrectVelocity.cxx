@@ -132,7 +132,7 @@ void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchan
                 REQUIRE(fscanf(inputs_file, " %lf", &delta_pressure(i, j, k)) == 1);
 
     Array3DWithGhosts<double> delta_pressure_g(delta_pressure, plan);
-    delta_pressure_g.exchangeGhosts();
+    delta_pressure_g.exchangeGhostsSynchronously();
 
     // Read in velocity starting state
     std::vector<double> actual_delta_velocities_raw(ndim * size);
@@ -230,9 +230,7 @@ TEST_CASE(
     MPI_Comm communicator   = MpiTest::createCartesianTopology(dims, global_bcs);
     GhostExchangePlan plan(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
 
-    int my_rank;
-    MPI_Comm_rank(communicator, &my_rank);
-
+    int my_rank = plan.myRank();
     CorrectVelocityTestSetup setup(3, 3, true, cell_counts, plan);
 
     // Initialise problem
@@ -242,7 +240,7 @@ TEST_CASE(
     Array3D<double> delta_pressure(setup.nc[0], setup.nc[1], setup.nc[2], delta_pressure_raw);
     delta_pressure.fill(3.0);
     Array3DWithGhosts<double> delta_pressure_g(delta_pressure, plan);
-    delta_pressure_g.exchangeGhosts();
+    delta_pressure_g.exchangeGhostsSynchronously();
     std::vector<double> actual_delta_velocities_raw(setup.nmom * setup.size);
     PackedVariables actual_delta_velocities(actual_delta_velocities_raw, setup.nc[0], setup.nc[1], setup.nc[2]);
     const double initial_vel_value = 1.0;
