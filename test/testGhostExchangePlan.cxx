@@ -135,8 +135,7 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Verify local domain and bcs are cor
     // Expected result will differ for each rank depending on the total number of ranks
     int num_ranks;
     MPI_Comm_size(m_cartesian_communicator, &num_ranks);
-    int rank;
-    MPI_Comm_rank(m_cartesian_communicator, &rank);
+    int rank = plan.myRank();
 
     std::array<int, 3> expected_start;
     std::array<int, 3> expected_end;

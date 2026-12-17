@@ -149,10 +149,10 @@ TEST_CASE_METHOD(Array3DWithGhostsTest, "Array3DWithGhosts::updateBoundaries pop
     }
 }
 
-TEST_CASE_METHOD(Array3DWithGhostsTest, "Array3DWithGhosts::exchangeGhosts")
+TEST_CASE_METHOD(Array3DWithGhostsTest, "Array3DWithGhosts exchanging ghosts")
 {
     // Initialise inner arrays with the rank values
-    int my_rank = myRank(m_cartesian_communicator);
+    int my_rank = MpiTest::myRank(m_cartesian_communicator);
     for (int idx = 0; idx < input_1d->size(); idx++)
         (*input_1d)[idx] = my_rank;
 
@@ -200,7 +200,7 @@ TEST_CASE_METHOD(Array3DWithGhostsTest, "Array3DWithGhosts::exchangeGhosts")
             REQUIRE(k_positive_ghost(i, j) != expected_ghost_values.get(2U, Direction::POSITIVE));
         }
     }
-    my_array_with_ghosts->exchangeGhosts();
+    my_array_with_ghosts->exchangeGhostsSynchronously();
 
     // axis i
     for (int k = k0; k < kn; k++)

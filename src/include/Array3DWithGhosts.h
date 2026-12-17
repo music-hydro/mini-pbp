@@ -151,21 +151,19 @@ class Array3DWithGhosts : public Array3D<T>
     { return m_boundaries.get(axis, direction); }
 
     /**
-     * @brief Exchange ghost cells with neighbour ranks according to the plan.
+     * @brief Begin exchanging ghost cells with neighbour ranks according to the plan.
      */
-    void exchangeGhosts()
+    void beginGhostExchange()
     {
-        int my_rank;
+        if (m_requests.size() > 0) throw std::runtime_error("Ghost exchange requested but exchange is already in progress.");
+
+        int my_rank           = m_plan.myRank();
         MPI_Comm communicator = m_plan.communicator();
-        MPI_Comm_rank(communicator, &my_rank);
         // Fill contiguous boundary slabs
         updateBoundaries();
         // Exchange ghosts
         for (unsigned int axis = 0; axis < 3; ++axis)
         {
-            // Store requests in a vector to be waited for later
-            std::vector<MPI_Request> requests;
-
             // Set the negative direction boundary ghosts
             int positive_neighbour_rank = m_plan.neighbours().get(axis, Direction::POSITIVE);
             if (positive_neighbour_rank != MPI_PROC_NULL)
@@ -180,7 +178,7 @@ class Array3DWithGhosts : public Array3D<T>
                           Direction::POSITIVE,
                           communicator,
                           &send_request);
-                requests.push_back(send_request);
+                m_requests.push_back(send_request);
 
                 MPI_Request recv_request;
                 const Array2D<T>& positive_ghost_plane = ghost(axis, Direction::POSITIVE);
@@ -191,7 +189,7 @@ class Array3DWithGhosts : public Array3D<T>
                           Direction::NEGATIVE,
                           communicator,
                           &recv_request);
-                requests.push_back(recv_request);
+                m_requests.push_back(recv_request);
             }
             else
                 applyBoundaryConditions(axis, Direction::POSITIVE);
@@ -209,7 +207,7 @@ class Array3DWithGhosts : public Array3D<T>
                           Direction::NEGATIVE,
                           communicator,
                           &send_request);
-                requests.push_back(send_request);
+                m_requests.push_back(send_request);
 
                 MPI_Request recv_request;
                 const Array2D<T>& negative_ghost_plane = ghost(axis, Direction::NEGATIVE);
@@ -220,21 +218,40 @@ class Array3DWithGhosts : public Array3D<T>
                           Direction::POSITIVE,
                           communicator,
                           &recv_request);
-                requests.push_back(recv_request);
+                m_requests.push_back(recv_request);
             }
             else
                 applyBoundaryConditions(axis, Direction::NEGATIVE);
-
-            for (int ridx = 0; ridx < requests.size(); ridx++)
-            {
-                int result = MPI_Wait(&requests[ridx], MPI_STATUS_IGNORE);
-                if (result != MPI_SUCCESS) throw std::runtime_error("Ghost exchange failed for rank " + std::to_string(my_rank));
-            }
         }
     }
 
     /**
-     * @brief Get the ghost exchange plan used to define this array.
+     * @brief Wait for ghost exchanged to finish.
+     */
+    void finaliseGhostExchange()
+    {
+        int my_rank = m_plan.myRank();
+        for (int ridx = 0; ridx < m_requests.size(); ridx++)
+        {
+            int result = MPI_Wait(&m_requests[ridx], MPI_STATUS_IGNORE);
+            if (result != MPI_SUCCESS) throw std::runtime_error("Ghost exchange failed for rank " + std::to_string(my_rank));
+        }
+
+        // Empty requests once complete
+        m_requests.clear();
+    }
+
+    /**
+     * @brief Exchange ghost cells with neighbour ranks according to the plan and ensure exchange is finalised.
+     */
+    void exchangeGhostsSynchronously()
+    {
+        beginGhostExchange();
+        finaliseGhostExchange();
+    }
+
+    /**
+     * @brief Get the ghost exchange plan for this array
      */
     const GhostExchangePlan plan() const
     { return m_plan; }
@@ -351,6 +368,8 @@ class Array3DWithGhosts : public Array3D<T>
     DirectionalArray<Array2D<T>> m_ghosts;
     /// @brief The cells on the boundary of the domain owned by this array.
     DirectionalArray<Array2D<T>> m_boundaries;
+    /// @brief Ghost exchange MPI requests to be waited on
+    std::vector<MPI_Request> m_requests;
 };
 
 #endif  // Array3DWithGhosts_H
