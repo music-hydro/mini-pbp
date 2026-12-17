@@ -117,7 +117,7 @@ void PhysicsBasedPreconditioner::reconstructDensityDelta(const Array3D<double>& 
 void PhysicsBasedPreconditioner::calculateSquaredSoundSpeed()
 { m_squared_sound_speed.fill(2.5266187266788758E007); }
 
-void PhysicsBasedPreconditioner::conservedToPrimitive(const GhostExchangePlan& plan,
+void PhysicsBasedPreconditioner::conservedToPrimitive(const std::shared_ptr<GhostExchangePlan> plan,
                                                       const PackedVariables active_scalars,
                                                       const PackedVariables delta_conserved,
                                                       const PackedVariables delta_conserved_rho_scalars,
@@ -265,7 +265,7 @@ void PhysicsBasedPreconditioner::correctVelocity(Array3DWithGhosts<double>& delt
     const Array3DWithGhosts<double> sol_rho = m_solution.singleVariableView(n_rho());
     delta_pressure.requireSameSlab(sol_rho, "Pressure delta and solution density");
 
-    const DirectionalArray<int>& neighbours = delta_pressure.plan().neighbours();
+    const DirectionalArray<int>& neighbours = delta_pressure.plan()->neighbours();
 
     delta_pressure.exchangeGhostsSynchronously();
 

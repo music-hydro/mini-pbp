@@ -28,21 +28,6 @@ class GhostExchangePlan
 
   public:
     /**
-     * @brief Copy constructor
-     */
-    GhostExchangePlan(const GhostExchangePlan& parent) :
-        m_communicator(parent.communicator()),
-        m_my_rank(getMyRank()),
-        m_communicator_dimensions(parent.communicator_dimensions()),
-        m_neighbours(parent.neighbours()),
-        m_global_domain(parent.globalDomain()),
-        m_local_domain(parent.localDomain()),
-        m_global_boundary_conditions(parent.globalBoundaryConditions()),
-        m_local_boundary_conditions(parent.localBoundaryConditions())
-    {
-    }
-
-    /**
      * @brief Constructor
      *
      * @details `boundary_conditions` and `neighbours` should have the
@@ -67,7 +52,15 @@ class GhostExchangePlan
         m_global_boundary_conditions(global_boundary_conditions),
         m_local_boundary_conditions(determineLocalBCs())
     {
+        if (m_instance_exists) throw std::runtime_error("GhostExchangePlan instance already exists");
+        m_instance_exists = true;
     }
+
+    /**
+     * @brief Destructor
+     */
+    ~GhostExchangePlan()
+    { m_instance_exists = false; }
 
     /**
      * @brief Get the global boundary conditions for this plan.
@@ -143,6 +136,8 @@ class GhostExchangePlan
     const DirectionalArray<BoundaryConditions> m_global_boundary_conditions;
     /// @brief The boundary conditions for the local domain for the current rank.
     const DirectionalArray<BoundaryConditions> m_local_boundary_conditions;
+    /// @brief Tracker to ensure only one plan exists at a time.
+    inline static bool m_instance_exists = false;
 
     /**
      * @brief Get the rank of the current MPI process in the communicator

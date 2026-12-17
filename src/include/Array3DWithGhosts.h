@@ -14,6 +14,7 @@
 #include "MpiType.h"
 #include "Slab.h"
 #include <array>
+#include <memory>
 #include <mpi.h>
 #include <stdexcept>
 
@@ -32,7 +33,7 @@ class Array3DWithGhosts : public Array3D<T>
      * @param[in] inner_array - The 3D view of the array without ghost cells.
      * @param[in] plan - The plan defining how ghost cells should be exchanged.
      */
-    Array3DWithGhosts(const Array3D<T>& inner_array, const GhostExchangePlan& plan) :
+    Array3DWithGhosts(const Array3D<T>& inner_array, const std::shared_ptr<GhostExchangePlan> plan) :
         Array3D<T>(inner_array),
         m_plan(plan),
         m_ni(this->m_slab.extent(0)),
@@ -157,15 +158,15 @@ class Array3DWithGhosts : public Array3D<T>
     {
         if (m_requests.size() > 0) throw std::runtime_error("Ghost exchange requested but exchange is already in progress.");
 
-        int my_rank           = m_plan.myRank();
-        MPI_Comm communicator = m_plan.communicator();
+        int my_rank           = m_plan->myRank();
+        MPI_Comm communicator = m_plan->communicator();
         // Fill contiguous boundary slabs
         updateBoundaries();
         // Exchange ghosts
         for (unsigned int axis = 0; axis < 3; ++axis)
         {
             // Set the negative direction boundary ghosts
-            int positive_neighbour_rank = m_plan.neighbours().get(axis, Direction::POSITIVE);
+            int positive_neighbour_rank = m_plan->neighbours().get(axis, Direction::POSITIVE);
             if (positive_neighbour_rank != MPI_PROC_NULL)
             {
                 MPI_Request send_request;
@@ -194,7 +195,7 @@ class Array3DWithGhosts : public Array3D<T>
             else
                 applyBoundaryConditions(axis, Direction::POSITIVE);
 
-            int negative_neighbour_rank = m_plan.neighbours().get(axis, Direction::NEGATIVE);
+            int negative_neighbour_rank = m_plan->neighbours().get(axis, Direction::NEGATIVE);
             if (negative_neighbour_rank != MPI_PROC_NULL)
             {
                 MPI_Request send_request;
@@ -230,7 +231,7 @@ class Array3DWithGhosts : public Array3D<T>
      */
     void finaliseGhostExchange()
     {
-        int my_rank = m_plan.myRank();
+        int my_rank = m_plan->myRank();
         for (int ridx = 0; ridx < m_requests.size(); ridx++)
         {
             int result = MPI_Wait(&m_requests[ridx], MPI_STATUS_IGNORE);
@@ -253,7 +254,7 @@ class Array3DWithGhosts : public Array3D<T>
     /**
      * @brief Get the ghost exchange plan for this array
      */
-    const GhostExchangePlan& plan() const
+    const std::shared_ptr<GhostExchangePlan> plan() const
     { return m_plan; }
 
   private:
@@ -347,7 +348,7 @@ class Array3DWithGhosts : public Array3D<T>
     {
         Array2D<T> ghost_plane    = m_ghosts.get(axis, direction);
         Array2D<T> boundary_plane = m_boundaries.get(axis, direction);
-        BoundaryConditions bc     = m_plan.localBoundaryConditions().get(axis, direction);
+        BoundaryConditions bc     = m_plan->localBoundaryConditions().get(axis, direction);
 
         T parity;
         if (bc == BoundaryConditions::ZERO_VALUE)
@@ -360,7 +361,7 @@ class Array3DWithGhosts : public Array3D<T>
         boundary_plane.deepCopy(ghost_plane, parity);
     }
 
-    const GhostExchangePlan m_plan;
+    const std::shared_ptr<GhostExchangePlan> m_plan;
     const unsigned int m_ni;
     const unsigned int m_nj;
     unsigned int m_nk;
