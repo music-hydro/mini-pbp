@@ -10,10 +10,13 @@
 
 TEST_CASE_METHOD(MpiTest, "Only one instance of GhostExchangePlan can exists at any time")
 {
-    GhostExchangePlan plan_1(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
-    REQUIRE_THROWS_WITH(
-        GhostExchangePlan(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator),
-        Catch::Matchers::ContainsSubstring("GhostExchangePlan instance already exists"));
+    {
+        GhostExchangePlan plan_1(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
+        REQUIRE_THROWS_WITH(
+            GhostExchangePlan(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator),
+            Catch::Matchers::ContainsSubstring("GhostExchangePlan instance already exists"));
+    }
+    REQUIRE_NOTHROW(GhostExchangePlan(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator));
 }
 
 TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Constructor throws for boundary without a required neighbour")
