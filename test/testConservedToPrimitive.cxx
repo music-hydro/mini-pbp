@@ -59,7 +59,7 @@ namespace
         int ndim, nmom;
         std::array<int, 3> nc;
         size_t size;
-        std::shared_ptr<GhostExchangePlan> plan;
+        std::shared_ptr<const GhostExchangePlan> plan;
         std::vector<double> solution_raw;
         std::vector<double> solution_dPd_raw;
         std::vector<double> squared_sound_speed_raw;
@@ -106,7 +106,7 @@ namespace
                                       const int nmom,
                                       const bool mhd_enabled,
                                       const std::array<int, 3>& cell_counts,
-                                      const std::shared_ptr<GhostExchangePlan> exchange_plan,
+                                      std::shared_ptr<const GhostExchangePlan> exchange_plan,
                                       const double primitive_initial_value = 0.0,
                                       const double conserved_initial_value = 1.0) :
             nc(cell_counts),

@@ -145,13 +145,13 @@ class PackedVariablesWithGhosts : public BasePackedVariables<Array3DWithGhosts<d
                               const unsigned int ni,
                               const unsigned int nj,
                               const unsigned int nk,
-                              const std::shared_ptr<GhostExchangePlan> plan) :
+                              std::shared_ptr<const GhostExchangePlan> plan) :
         BasePackedVariables<Array3DWithGhosts<double>>(packed_variables_1D, ni, nj, nk),
         m_plan(plan)
     { populatePackedArrays(); }
 
   private:
-    const std::shared_ptr<GhostExchangePlan> m_plan;
+    std::shared_ptr<const GhostExchangePlan> m_plan;
 
     /**
      * @copydoc BasePackedVariables::populatePackedArrays

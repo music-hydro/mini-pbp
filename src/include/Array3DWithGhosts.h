@@ -33,7 +33,7 @@ class Array3DWithGhosts : public Array3D<T>
      * @param[in] inner_array - The 3D view of the array without ghost cells.
      * @param[in] plan - The plan defining how ghost cells should be exchanged.
      */
-    Array3DWithGhosts(const Array3D<T>& inner_array, const std::shared_ptr<GhostExchangePlan> plan) :
+    Array3DWithGhosts(const Array3D<T>& inner_array, std::shared_ptr<const GhostExchangePlan> plan) :
         Array3D<T>(inner_array),
         m_plan(plan),
         m_ni(this->m_slab.extent(0)),
@@ -361,7 +361,7 @@ class Array3DWithGhosts : public Array3D<T>
         boundary_plane.deepCopy(ghost_plane, parity);
     }
 
-    const std::shared_ptr<GhostExchangePlan> m_plan;
+    std::shared_ptr<const GhostExchangePlan> m_plan;
     const unsigned int m_ni;
     const unsigned int m_nj;
     unsigned int m_nk;
