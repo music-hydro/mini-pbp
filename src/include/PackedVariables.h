@@ -124,11 +124,23 @@ class BasePackedVariables
     unsigned int m_num_variables;
 
   private:
+    /**
+     * @brief Get a the origin of the a contiguous subset of a parent packed array.
+     *
+     * @param[in] parent - The parent packed array to extract the origin from.
+     * @param[in] first_variable - The first variable of the parent to be included.
+     * @param[in] num_variables - The number of variables to be included in the child.
+     *
+     * @throws std::invalid_argument if first_variable or num_variables are out of range.
+     *
+     * @returns A pointer to the origin of the contiguous array subset.
+     */
     static double*
         subsetDataOrigin(const BasePackedVariables& parent, const unsigned int first_variable, const unsigned int num_variables)
     {
-        if (first_variable > parent.m_num_variables || num_variables > parent.m_num_variables - first_variable)
+        if (first_variable >= parent.m_num_variables || num_variables > parent.m_num_variables - first_variable)
             throw std::invalid_argument("Requested packed variable subset is out of range");
+        if (num_variables == 0) throw std::invalid_argument("Subset cannot be empty");
 
         const size_t domain_size = static_cast<size_t>(parent.m_ni) * parent.m_nj * parent.m_nk;
         const size_t offset      = static_cast<size_t>(first_variable) * domain_size;

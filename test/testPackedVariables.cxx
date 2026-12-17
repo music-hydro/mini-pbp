@@ -69,22 +69,68 @@ TEST_CASE("PackedVariablesWithGhosts::singleVariableView stores contiguously wit
 TEST_CASE("PackedVariables can wrap a contiguous subset of a parent")
 {
     constexpr unsigned int ni = 2, nj = 2, nk = 3;
+    constexpr size_t domain_size       = ni * nj * nk;
+    const unsigned int total_variables = 6;
+    std::vector<double> input(domain_size * total_variables);
+    for (size_t i = 0; i < input.size(); ++i)
+        input[i] = static_cast<double>(i);
+
+    PackedVariables parent(input, ni, nj, nk);
+
+    unsigned int first_variable;
+    unsigned int num_variables;
+    SECTION("Subset is full array")
+    {
+        first_variable = 0;
+        num_variables  = total_variables;
+    }
+    SECTION("Arbitrary subset")
+    {
+        first_variable = 1;
+        num_variables  = 3;
+    }
+    SECTION("Single variable which is final")
+    {
+        first_variable = 5;
+        num_variables  = 1;
+    }
+
+    PackedVariables subset(parent, first_variable, num_variables);
+
+    REQUIRE(subset.numVariables() == num_variables);
+    REQUIRE(&subset.singleVariableView(0)(1, 1, 2) == &parent.singleVariableView(first_variable)(1, 1, 2));
+    subset.singleVariableView(0)(0, 0, 0) = -1.0;
+    REQUIRE(parent.singleVariableView(first_variable)(0, 0, 0) == -1.0);
+    // num_variables out of range
+    REQUIRE_THROWS_WITH(PackedVariables(parent, 3, 6),
+                        Catch::Matchers::ContainsSubstring("Requested packed variable subset is out of range"));
+    // first_variable out of range
+    REQUIRE_THROWS_WITH(PackedVariables(parent, 6, 1),
+                        Catch::Matchers::ContainsSubstring("Requested packed variable subset is out of range"));
+    // num_variables is empty
+    REQUIRE_THROWS_WITH(PackedVariables(parent, 1, 0), Catch::Matchers::ContainsSubstring("Subset cannot be empty"));
+}
+
+TEST_CASE("PackedVariables can wrap a nested contiguous subset of a parent")
+{
+    constexpr unsigned int ni = 2, nj = 2, nk = 3;
     constexpr size_t domain_size = ni * nj * nk;
     std::vector<double> input(domain_size * 6);
     for (size_t i = 0; i < input.size(); ++i)
         input[i] = static_cast<double>(i);
 
+    unsigned int first_variable = 1;
+    unsigned int num_variables  = 2;
+
     PackedVariables parent(input, ni, nj, nk);
     PackedVariables subset(parent, 1, 3);
-    PackedVariables nested_subset(subset, 1, 1);
+    PackedVariables nested_subset(subset, 1, num_variables);
 
-    REQUIRE(subset.numVariables() == 3);
-    REQUIRE(&subset.singleVariableView(0)(1, 1, 2) == &parent.singleVariableView(1)(1, 1, 2));
-    REQUIRE(&nested_subset.singleVariableView(0)(1, 1, 2) == &parent.singleVariableView(2)(1, 1, 2));
+    REQUIRE(nested_subset.numVariables() == num_variables);
+    REQUIRE(&nested_subset.singleVariableView(0)(1, 1, 2) == &subset.singleVariableView(first_variable)(1, 1, 2));
+    REQUIRE(&nested_subset.singleVariableView(0)(1, 1, 2) == &parent.singleVariableView(first_variable + 1)(1, 1, 2));
     nested_subset.singleVariableView(0)(0, 0, 0) = -1.0;
-    REQUIRE(parent.singleVariableView(2)(0, 0, 0) == -1.0);
-    REQUIRE_THROWS_WITH(PackedVariables(parent, 5, 2),
-                        Catch::Matchers::ContainsSubstring("Requested packed variable subset is out of range"));
+    REQUIRE(parent.singleVariableView(first_variable + 1)(0, 0, 0) == -1.0);
 }
 
 TEST_CASE("PackedVariablesWithGhosts can wrap a contiguous subset of a parent")
