@@ -7,6 +7,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <mpi.h>
 #include <string>
+#include <type_traits>
 
 // Test copy and move constructors have been deleted
 static_assert(!std::is_copy_constructible_v<GhostExchangePlan>);

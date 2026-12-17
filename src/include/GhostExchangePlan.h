@@ -43,6 +43,7 @@ class GhostExchangePlan
                       const DirectionalArray<int>& neighbours,
                       const std::array<int, 3> communicator_dimensions,
                       const MPI_Comm& communicator) :
+        m_instance_guard(m_instance_exists),
         m_communicator(communicator),
         m_my_rank(getMyRank()),
         m_communicator_dimensions(communicator_dimensions),
@@ -52,8 +53,6 @@ class GhostExchangePlan
         m_global_boundary_conditions(global_boundary_conditions),
         m_local_boundary_conditions(determineLocalBCs())
     {
-        if (m_instance_exists) throw std::runtime_error("GhostExchangePlan instance already exists");
-        m_instance_exists = true;
     }
 
     /**
@@ -126,6 +125,44 @@ class GhostExchangePlan
     { return m_local_domain; }
 
   private:
+    /**
+     * @brief RAII guard ensuring that only one instance of a class exists at a time.
+     *
+     * @details Acquires an instance registration during construction and releases it upon
+     *          destruction. If an instance is already registered, construction throws a
+     *          std::runtime_error. The instance-tracking variable must outlive the guard.
+     *          This implementation is not thread-safe.
+     */
+    class InstanceGuard
+    {
+      public:
+        explicit InstanceGuard(bool& instance_exists) :
+            m_instance_exists(instance_exists)
+        {
+            if (m_instance_exists) throw std::runtime_error("GhostExchangePlan instance already exists");
+
+            m_instance_exists = true;
+        }
+
+        ~InstanceGuard()
+        { m_instance_exists = false; }
+
+        InstanceGuard(const InstanceGuard&)             = delete;
+        InstanceGuard& operator =(const InstanceGuard&) = delete;
+
+      private:
+        bool& m_instance_exists;
+    };
+
+    /// @brief Tracker to ensure only one plan exists at a time.
+    inline static bool m_instance_exists = false;
+
+    /**
+     * @brief A guard to prevent member allocation if an instance already exists
+     *
+     * @details This must be defined before all other non-static member variables.
+     */
+    InstanceGuard m_instance_guard;
     /// @brief The MPI communicator for this plan.
     const MPI_Comm m_communicator;
     /// @brief The rank of the current process in the communicator.
@@ -142,8 +179,6 @@ class GhostExchangePlan
     const DirectionalArray<BoundaryConditions> m_global_boundary_conditions;
     /// @brief The boundary conditions for the local domain for the current rank.
     const DirectionalArray<BoundaryConditions> m_local_boundary_conditions;
-    /// @brief Tracker to ensure only one plan exists at a time.
-    inline static bool m_instance_exists = false;
 
     /**
      * @brief Get the rank of the current MPI process in the communicator
