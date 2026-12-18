@@ -3,13 +3,13 @@
 #include "fixtures/MpiTest.cxx"
 #include "GhostExchangePlan.h"
 #include "PackedVariables.h"
+#include "PressureCSRMatrix.h"
 #include "Slab.h"
-#include "TrilinosInterface.h"
 #include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <vector>
 
-TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the correct weights for 2D and 3D")
+TEST_CASE_METHOD(MpiTest, "PressureCSRMatrix::neighbourLinkWeights returns the correct weights for 2D and 3D")
 {
     // Define the problem
     int global_n = 10;
@@ -64,7 +64,7 @@ TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the c
 
     // Everything but the reflective boundaries shouldn't matter here
     PhysicsBasedPreconditioner pbp(0.1, ndim, 3, true, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed);
-    TrilinosInterface interface(pbp);
+    PressureCSRMatrix interface(pbp);
 
     // Correct expected weights to account for ranks having different INNER boundaries
     for (unsigned int idx = 0; idx < ndim * 2; idx++)

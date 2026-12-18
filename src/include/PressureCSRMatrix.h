@@ -1,18 +1,18 @@
 /**
- * @class TrilinosInterface
+ * @class PressureCSRMatrix
  *
- * @brief The interface to the Trilinos library
+ * @brief The CSR formatted pressure matrix to be passed to Trilinos
  */
 
-#ifndef TrilinosInterface_H
-#define TrilinosInterface_H
+#ifndef PressureCSRMatrix_H
+#define PressureCSRMatrix_H
 
 #include "Array3D.h"
 #include "Array3DWithGhosts.h"
 #include "DirectionalArray.h"
 #include "PhysicsBasedPreconditioner.h"
 
-class TrilinosInterface
+class PressureCSRMatrix
 {
   public:
     /**
@@ -20,7 +20,7 @@ class TrilinosInterface
      *
      * @param[in] pbp - The preconditioner problem to be solved.
      */
-    TrilinosInterface(PhysicsBasedPreconditioner& pbp) :
+    PressureCSRMatrix(PhysicsBasedPreconditioner& pbp) :
         m_pbp(std::make_unique<PhysicsBasedPreconditioner>(pbp))
     {
     }
@@ -32,7 +32,7 @@ class TrilinosInterface
      *
      * @param[in] laplacian_coefficients - The laplacian coefficients.
      */
-    void assembleCSRPressureMatrix(const Array3D<DirectionalArray<double>>& laplacian_coefficients);
+    void assembleMatrix(const Array3D<DirectionalArray<double>>& laplacian_coefficients);
 
     /**
      * @brief Get the weights associated with links to neighbouring cells.
@@ -128,4 +128,4 @@ class TrilinosInterface
     void addPressureMatrixElement(long long column, double pressure);
 };
 
-#endif  // TrilinosInterface_H
+#endif  // PressureCSRMatrix_H

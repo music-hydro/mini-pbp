@@ -1,6 +1,6 @@
-#include "TrilinosInterface.h"
+#include "PressureCSRMatrix.h"
 
-void TrilinosInterface::assembleCSRPressureMatrix(const Array3D<DirectionalArray<double>>& laplacian_coefficients)
+void PressureCSRMatrix::assembleMatrix(const Array3D<DirectionalArray<double>>& laplacian_coefficients)
 {
     Array3DWithGhosts<double> solution_rho    = m_pbp->solution().singleVariableView(PhysicsBasedPreconditioner::n_rho());
     const Array3D<double> squared_sound_speed = m_pbp->squaredSoundSpeed();
@@ -87,7 +87,7 @@ void TrilinosInterface::assembleCSRPressureMatrix(const Array3D<DirectionalArray
     }
 }
 
-DirectionalArray<double> TrilinosInterface::pressureCoefficients(const int& i,
+DirectionalArray<double> PressureCSRMatrix::pressureCoefficients(const int& i,
                                                                  const int& j,
                                                                  const int& k,
                                                                  const DirectionalArray<double>& laplacian_coefficients,
@@ -116,7 +116,7 @@ DirectionalArray<double> TrilinosInterface::pressureCoefficients(const int& i,
     return coefficients;
 }
 
-long long TrilinosInterface::globalVarIndex(const int& i,
+long long PressureCSRMatrix::globalVarIndex(const int& i,
                                             const int& j,
                                             const int& k,
                                             const unsigned int& var_index,
@@ -128,14 +128,14 @@ long long TrilinosInterface::globalVarIndex(const int& i,
     return i + global_slab.extent(0) * (j + global_slab.extent(1) * (k + global_slab.extent(2) * var_index));
 }
 
-void TrilinosInterface::addPressureMatrixElement(long long column, double pressure)
+void PressureCSRMatrix::addPressureMatrixElement(long long column, double pressure)
 {
     if (column < 0 || column >= m_pbp->solution().totalDataSize()) return;
     m_global_pressure_column_indices.push_back(column);
     m_pressure_matrix.push_back(pressure);
 }
 
-DirectionalArray<double> TrilinosInterface::neighbourLinkWeights(const int i,
+DirectionalArray<double> PressureCSRMatrix::neighbourLinkWeights(const int i,
                                                                  const int j,
                                                                  const int k,
                                                                  const Slab& local_domain,

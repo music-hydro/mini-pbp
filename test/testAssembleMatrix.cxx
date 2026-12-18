@@ -5,7 +5,7 @@
 #include "fixtures/PhysicsBasedPreconditionerTest.cxx"
 #include "GhostExchangePlan.h"
 #include "PhysicsBasedPreconditioner.h"
-#include "TrilinosInterface.h"
+#include "PressureCSRMatrix.h"
 #include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -29,7 +29,7 @@ struct AssemblePressureMatrixTestSetup
     std::vector<double> squared_sound_speed_data;
     Array3D<double> squared_sound_speed;
     PhysicsBasedPreconditioner pbp;
-    TrilinosInterface interface;
+    PressureCSRMatrix interface;
 
     AssemblePressureMatrixTestSetup(const double dt,
                                     const int ndim,
@@ -98,7 +98,7 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 3D")
     AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0);
     setup.solution.singleVariableView(PhysicsBasedPreconditioner::n_rho())(1, 1, 1) = 3.0;
 
-    setup.interface.assembleCSRPressureMatrix(setup.laplacian_coefficients);
+    setup.interface.assembleMatrix(setup.laplacian_coefficients);
 
     // 4 faces and one centre value for each cell
     REQUIRE(setup.interface.pressureMatrix().size() == ni * nj * nk * 7);
@@ -130,7 +130,7 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 2D")
 
     AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0);
 
-    setup.interface.assembleCSRPressureMatrix(setup.laplacian_coefficients);
+    setup.interface.assembleMatrix(setup.laplacian_coefficients);
 
     // 4 faces and one centre value for each cell
     REQUIRE(setup.interface.pressureMatrix().size() == ni * nj * 5);
@@ -138,7 +138,7 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 2D")
     setup.checkRow(4, 4, {4, 3, 5, 1, 7}, {18, -4, -4, -4, -4});
 }
 
-TEST_CASE("TrilinosInterface::assembleCSRPressureMatrix open boundary keeps the face in the diagonal")
+TEST_CASE("PressureCSRMatrix::assembleMatrix open boundary keeps the face in the diagonal")
 {
     int num_ranks;
     MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
@@ -154,7 +154,7 @@ TEST_CASE("TrilinosInterface::assembleCSRPressureMatrix open boundary keeps the 
 
     AssemblePressureMatrixTestSetup setup(dt, ndim, ndim, mhd_enabled, global_bcs, {ni, nj, nk}, 4.0, 1.0, 2.0);
 
-    setup.interface.assembleCSRPressureMatrix(setup.laplacian_coefficients);
+    setup.interface.assembleMatrix(setup.laplacian_coefficients);
 
     // All centres and faces minus the faces on each global boundary
     REQUIRE(setup.interface.pressureMatrix().size() == 135);
@@ -198,7 +198,7 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix satisfies the Robe
     setup.solution_dPd.singleVariableView(PhysicsBasedPreconditioner::n_dPdenergy()).fill(0);
     setup.solution_dPd.singleVariableView(PhysicsBasedPreconditioner::n_dPdrho()).fill(0);
 
-    setup.interface.assembleCSRPressureMatrix(setup.laplacian_coefficients);
+    setup.interface.assembleMatrix(setup.laplacian_coefficients);
 
     const std::vector<double>& actual_pressure_matrix_for_solver        = setup.interface.pressureMatrix();
     const std::vector<long long>& actual_global_pressure_column_indices = setup.interface.globalPressureColumnIndices();
