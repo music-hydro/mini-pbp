@@ -17,8 +17,7 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     alloc_solution(n, n, n);
 
     REQUIRE_THROWS_WITH(
-        PhysicsBasedPreconditioner(
-            1.0, 3, 3, false, {1.0, 1.0, 1.0}, invalid_solution, *solution_dPd, *squared_sound_speed, *bc_is_reflective),
+        PhysicsBasedPreconditioner(1.0, 3, 3, false, {1.0, 1.0, 1.0}, invalid_solution, *solution_dPd, *squared_sound_speed),
         Catch::Matchers::ContainsSubstring("Solution should contain exactly " +
                                            std::to_string(PhysicsBasedPreconditioner::num_sol_vars())));
 }
@@ -34,8 +33,7 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     alloc_solution(n, n, n);
 
     REQUIRE_THROWS_WITH(
-        PhysicsBasedPreconditioner(
-            1.0, 3, 3, false, {1.0, 1.0, 1.0}, *solution, invalid_solution_dPd, *squared_sound_speed, *bc_is_reflective),
+        PhysicsBasedPreconditioner(1.0, 3, 3, false, {1.0, 1.0, 1.0}, *solution, invalid_solution_dPd, *squared_sound_speed),
         Catch::Matchers::ContainsSubstring("Solution gradients should contain exactly 2 variables"));
 }
 
@@ -53,8 +51,7 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     })
     {
         REQUIRE_THROWS_WITH(
-            PhysicsBasedPreconditioner(
-                1.0, ndim, nmom, false, {1.0, 1.0, 1.0}, *solution, *solution_dPd, *squared_sound_speed, *bc_is_reflective),
+            PhysicsBasedPreconditioner(1.0, ndim, nmom, false, {1.0, 1.0, 1.0}, *solution, *solution_dPd, *squared_sound_speed),
             Catch::Matchers::ContainsSubstring(expected_err));
     }
 }

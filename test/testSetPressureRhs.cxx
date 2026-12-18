@@ -33,8 +33,7 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     Array3D<double> delta_energy(n, n, n, delta_energy_raw);
     Array3D<double> rhs_pressure(n, n, n, rhs_pressure_raw);
 
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, *bc_is_reflective);
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
     REQUIRE_NOTHROW(pbp.setPressureRHS(delta_rho, delta_energy, rhs_pressure));
 
@@ -131,8 +130,7 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     Array3D<double> delta_energy(n, n, n, delta_energy_raw);
     Array3D<double> rhs_pressure(n, n, n, rhs_pressure_raw);
 
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, *bc_is_reflective);
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
     verifySetPressureRHS(n, n, n, delta_rho, delta_energy, rhs_pressure, &expected_pressure[0], pbp);
 }
@@ -156,8 +154,7 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::se
     Array3D<double> delta_energy(ni, nj, nk, delta_energy_raw);
     Array3D<double> rhs_pressure(ni, nj, nk, rhs_pressure_raw);
 
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, *bc_is_reflective);
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
     int n_dPdrho    = pbp.n_dPdrho();
     int n_dPdenergy = pbp.n_dPdenergy();

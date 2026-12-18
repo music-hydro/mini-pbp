@@ -17,12 +17,13 @@ TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the c
 
     // The neighbouring ranks shouldn't matter
     DirectionalArray<int> neighbours({0, 0, 0, 0, 0, 0});
+    // Reflective for all but ith axis
     DirectionalArray<GhostBoundaryConditions> bcs({GhostBoundaryConditions::ODD_PARITY,
                                                    GhostBoundaryConditions::ODD_PARITY,
-                                                   GhostBoundaryConditions::ODD_PARITY,
-                                                   GhostBoundaryConditions::ODD_PARITY,
-                                                   GhostBoundaryConditions::ODD_PARITY,
-                                                   GhostBoundaryConditions::ODD_PARITY});
+                                                   GhostBoundaryConditions::EVEN_PARITY,
+                                                   GhostBoundaryConditions::EVEN_PARITY,
+                                                   GhostBoundaryConditions::EVEN_PARITY,
+                                                   GhostBoundaryConditions::EVEN_PARITY});
 
     GhostExchangePlan my_plan(global_slab, bcs, neighbours, m_dimensions, m_cartesian_communicator);
 
@@ -47,10 +48,6 @@ TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the c
     unsigned int ndim;
     DirectionalArray<double> expected_lower_bound_weights;
     DirectionalArray<double> expected_upper_bound_weights;
-    DirectionalArray<bool> bc_is_reflective;  //({false, false, true, true, true, true});
-    bc_is_reflective.fill(true);
-    bc_is_reflective[0] = false;
-    bc_is_reflective[1] = false;
     SECTION("3D")
     {
         ndim                         = 3;
@@ -66,8 +63,7 @@ TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the c
     }
 
     // Everything but the reflective boundaries shouldn't matter here
-    PhysicsBasedPreconditioner pbp(
-        0.1, ndim, 3, true, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed, bc_is_reflective);
+    PhysicsBasedPreconditioner pbp(0.1, ndim, 3, true, {1.0, 1.0, 1.0}, solution, solution_dPd, squared_sound_speed);
     TrilinosInterface interface(pbp);
 
     // Correct expected weights to account for ranks having different INNER boundaries
@@ -96,11 +92,6 @@ TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the c
         coords[axis] = 0;
         DirectionalArray<double> negative_boundary_cell_weights =
             interface.neighbourLinkWeights(coords[0], coords[1], coords[2], local_domain, local_bcs);
-        CAPTURE(axis);
-        CAPTURE(coords);
-        CAPTURE(local_domain.start(axis));
-        CAPTURE(local_domain.end(axis));
-        CAPTURE(bc_is_reflective.get(axis, Direction::POSITIVE));
         REQUIRE(negative_boundary_cell_weights.get(axis, Direction::NEGATIVE) ==
                 expected_lower_bound_weights.get(axis, Direction::NEGATIVE));
         REQUIRE(negative_boundary_cell_weights.get(axis, Direction::POSITIVE) ==
@@ -108,11 +99,6 @@ TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the c
 
         // verify weights at +ve boundary cells
         coords[axis] = local_domain.end(axis) - 1;
-        CAPTURE(axis);
-        CAPTURE(coords);
-        CAPTURE(local_domain.start(axis));
-        CAPTURE(local_domain.end(axis));
-        CAPTURE(bc_is_reflective.get(axis, Direction::POSITIVE));
         DirectionalArray<double> positive_boundary_cell_weights =
             interface.neighbourLinkWeights(coords[0], coords[1], coords[2], local_domain, local_bcs);
         REQUIRE(positive_boundary_cell_weights.get(axis, Direction::NEGATIVE) ==

@@ -143,26 +143,21 @@ DirectionalArray<double> TrilinosInterface::neighbourLinkWeights(const int i,
 {
     DirectionalArray<double> weights;
     weights.fill(0.0);
-    std::array<int, 3> indices                    = {i, j, k};
-    const DirectionalArray<bool> bc_is_reflective = m_pbp->bc_is_reflective();
+    std::array<int, 3> indices = {i, j, k};
     for (int axis = 0; axis < m_pbp->ndim(); axis++)
     {
         weights.get(axis, Direction::NEGATIVE) =
             // Is on the -ve boundary of the cell
             (indices[axis] == local_domain.start(axis) &&
              // Is a -ve boundary is reflective
-             bc_is_reflective.get(axis, Direction::NEGATIVE) &&
-             // Is on the -ve edge of the global domain
-             local_bcs.get(axis, Direction::NEGATIVE) != GhostBoundaryConditions::INNER) ?
+             local_bcs.get(axis, Direction::NEGATIVE) == GhostBoundaryConditions::EVEN_PARITY) ?
                 0.0 :
                 1.0;
         weights.get(axis, Direction::POSITIVE) =
             // Is on the +ve boundary of the cell
             (indices[axis] == local_domain.end(axis) - 1 &&
              // Is a +ve boundary is reflective
-             bc_is_reflective.get(axis, Direction::POSITIVE) &&
-             // Is on the +ve edge of the global domain
-             local_bcs.get(axis, Direction::POSITIVE) != GhostBoundaryConditions::INNER) ?
+             local_bcs.get(axis, Direction::POSITIVE) == GhostBoundaryConditions::EVEN_PARITY) ?
                 0.0 :
                 1.0;
     }

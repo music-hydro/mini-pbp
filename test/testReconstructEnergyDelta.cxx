@@ -42,8 +42,7 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     Array3D<double> dp_rhs_press(n, n, n, dp_rhs_press_raw);
     Array3D<double> delta_energy(n, n, n, delta_energy_raw);
 
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, *bc_is_reflective);
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
     REQUIRE_NOTHROW(pbp.reconstructEnergyDelta(preconditioned_delta_pressure, dp_rhs_press, delta_energy));
 
@@ -110,8 +109,7 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest, "PhysicsBasedPreconditioner::re
 
     alloc_solution(ni, nj, nk);
 
-    PhysicsBasedPreconditioner pbp(
-        dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed, *bc_is_reflective);
+    PhysicsBasedPreconditioner pbp(dt, ndim, nmom, use_mhd, cell_widths, *solution, *solution_dPd, *squared_sound_speed);
 
     int n_rho      = pbp.n_rho();
     int n_pressure = pbp.n_pressure();
