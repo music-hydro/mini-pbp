@@ -25,6 +25,7 @@ struct Array3DTest
             {
                 for (int i = s.start(0); i < s.end(0); i++)
                 {
+                    CAPTURE(i, j, k);
                     if (std::isnan(expected)) { REQUIRE(std::isnan(a(i, j, k))); }
                     else
                     {

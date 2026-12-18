@@ -11,8 +11,10 @@ endif()
 
 set(PROJ_TEST_DIR "${PROJECT_SOURCE_DIR}/test")
 
+set(TEST_MAIN "${PROJ_TEST_DIR}/mainMPITests.cxx")
+
 set(TEST_FIXTURES
-    "${PROJ_TEST_DIR}/mainMPITests.cxx"
+    "${TEST_MAIN}"
     "${PROJ_TEST_DIR}/fixtures/PhysicsBasedPreconditionerTest.cxx"
     "${PROJ_TEST_DIR}/fixtures/MpiTest.cxx"
     "${PROJ_TEST_DIR}/fixtures/Array3DWithGhostsTest.cxx"
@@ -68,9 +70,10 @@ endforeach()
 
 # Benchmarks
 set(BENCHMARK_FILES
+    "${TEST_MAIN}"
     "${PROJ_TEST_DIR}/fixtures/PhysicsBasedPreconditionerBenchmark.cxx"
     "${PROJ_TEST_DIR}/benchmarkPhysicsBasedPreconditioner.cxx"
 )
 
 add_executable(mini_pbp_benchmarks ${BENCHMARK_FILES} ${HEADER_FILES} ${IMPLEMENTATION_FILES})
-target_link_libraries(mini_pbp_benchmarks PRIVATE Catch2::Catch2WithMain)
+target_link_libraries(mini_pbp_benchmarks PRIVATE Catch2::Catch2)

@@ -19,7 +19,7 @@ class Array3DWithGhostsTest : public MpiTest
   protected:
     std::shared_ptr<std::vector<double>> input_1d;
     std::shared_ptr<Array3D<double>> my_array;
-    std::shared_ptr<GhostExchangePlan> my_plan;
+    std::shared_ptr<GhostExchangePlan<double>> my_plan;
     std::shared_ptr<Array3DWithGhosts<double>> my_array_with_ghosts;
 
     /**
@@ -43,7 +43,7 @@ class Array3DWithGhostsTest : public MpiTest
 
         my_array = std::make_shared<Array3D<double>>(ni, nj, nk, *input_1d);
 
-        my_plan = std::make_shared<GhostExchangePlan>(
+        my_plan = std::make_shared<GhostExchangePlan<double>>(
             m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
 
         // Create an Array3DWithGhosts instance wrapping the Array3D
@@ -55,15 +55,18 @@ class Array3DWithGhostsTest : public MpiTest
             (*input_1d)[i] = my_rank;
 
         // Fill with -42.0 to help highlight unset values in tests.
-        for (int plane_idx = 0; plane_idx < 6; plane_idx++)
+        for (int axis = 0; axis < 3; axis++)
         {
-            my_array_with_ghosts->m_ghosts[plane_idx].fill(-42.0);
-            my_array_with_ghosts->m_boundaries[plane_idx].fill(-42.0);
+            for (Direction direction : {Direction::NEGATIVE, Direction::POSITIVE})
+            {
+                my_array_with_ghosts->ghost(axis, direction).fill(-42.0);
+                my_array_with_ghosts->m_plan->ghostToSend(axis, direction).fill(-42.0);
+            }
         }
     }
 
-    void callUpdateBoundaries()
-    { my_array_with_ghosts->updateBoundaries(); }
+    void callPopulateGhostsToSend()
+    { my_array_with_ghosts->populateGhostsToSend(); }
 };
 
 #endif  // Array3DWithGhostsTest_H

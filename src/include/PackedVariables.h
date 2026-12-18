@@ -117,11 +117,6 @@ class BasePackedVariables
 
   private:
     /**
-     * @brief Fills the vector of 3D array views of the 1D contiguous array.
-     */
-    virtual void populatePackedArrays() = 0;
-
-    /**
      * @copydoc BasePackedVariables::singleVariableView(unsigned int)
      */
     T& internalSingleVariableView(const unsigned int variable_index) const
@@ -153,26 +148,17 @@ class PackedVariablesWithGhosts : public BasePackedVariables<Array3DWithGhosts<d
                               const unsigned int ni,
                               const unsigned int nj,
                               const unsigned int nk,
-                              std::shared_ptr<const GhostExchangePlan> plan) :
-        BasePackedVariables<Array3DWithGhosts<double>>(packed_variables_1D, ni, nj, nk),
-        m_plan(plan)
-    { populatePackedArrays(); }
-
-  private:
-    std::shared_ptr<const GhostExchangePlan> m_plan;
-
-    /**
-     * @copydoc BasePackedVariables::populatePackedArrays
-     */
-    void populatePackedArrays() override
+                              std::shared_ptr<GhostExchangePlan<double>> plan) :
+        BasePackedVariables<Array3DWithGhosts<double>>(packed_variables_1D, ni, nj, nk)
     {
+        // Fill the vector of 3D array views of the 1D contiguous array.
         size_t domain_size = m_ni * m_nj * m_nk;
         // Pre-allocate ghost arrays
         for (unsigned int ivar = 0; ivar < m_num_variables; ivar++)
         {
             Array3D<double> new_inner_array(m_ni, m_nj, m_nk, &m_data_origin[domain_size * ivar]);
             std::shared_ptr<Array3DWithGhosts<double>> new_array_with_ghosts =
-                std::make_shared<Array3DWithGhosts<double>>(new_inner_array, m_plan);
+                std::make_shared<Array3DWithGhosts<double>>(new_inner_array, plan);
             m_packed_arrays.push_back(new_array_with_ghosts);
         }
     }
@@ -194,13 +180,8 @@ class PackedVariables : public BasePackedVariables<Array3D<double>>
                     const unsigned int nj,
                     const unsigned int nk) :
         BasePackedVariables<Array3D<double>>(packed_variables_1D, ni, nj, nk)
-    { populatePackedArrays(); }
-
-    /**
-     * @copydoc BasePackedVariables::populatePackedArrays
-     */
-    void populatePackedArrays() override
     {
+        // Fill the vector of 3D array views of the 1D contiguous array.
         size_t domain_size = m_ni * m_nj * m_nk;
         // Pre-allocate ghost arrays
         for (unsigned int ivar = 0; ivar < m_num_variables; ivar++)

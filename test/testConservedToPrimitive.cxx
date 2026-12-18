@@ -59,7 +59,7 @@ namespace
         int ndim, nmom;
         std::array<int, 3> nc;
         size_t size;
-        std::shared_ptr<const GhostExchangePlan> plan;
+        std::shared_ptr<GhostExchangePlan<double>> plan;
         std::vector<double> solution_raw;
         std::vector<double> solution_dPd_raw;
         std::vector<double> squared_sound_speed_raw;
@@ -106,7 +106,7 @@ namespace
                                       const int nmom,
                                       const bool mhd_enabled,
                                       const std::array<int, 3>& cell_counts,
-                                      std::shared_ptr<const GhostExchangePlan> exchange_plan,
+                                      std::shared_ptr<GhostExchangePlan<double>> exchange_plan,
                                       const double primitive_initial_value = 0.0,
                                       const double conserved_initial_value = 1.0) :
             nc(cell_counts),
@@ -136,7 +136,7 @@ namespace
      * @param[in] file_prefix - The prefix of the files containing inputs and expected outputs.
      * @param[in] plan - The ghost exchange plan required for the chosen number opf ranks (should be periodic in all directions).
      */
-    void checkAgainstRobertsDynamo(const std::string& file_prefix, std::shared_ptr<GhostExchangePlan> plan)
+    void checkAgainstRobertsDynamo(const std::string& file_prefix, std::shared_ptr<GhostExchangePlan<double>> plan)
     {
         FILE* file = fopen((file_prefix + "_inputs.dat").c_str(), "r");
         REQUIRE(file != nullptr);
@@ -306,6 +306,10 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive throws if active sca
 
 TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive 3D with active scalars and MHD")
 {
+    int num_ranks;
+    MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
+    if (num_ranks != 1) { SKIP("Test requires exactly 1 rank"); }
+
     ConservedToPrimitiveTestSetup setup(3, 3, true, {3, 4, 5}, NaN);
 
     // Inputs
@@ -364,7 +368,6 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive 3D with active scala
     {
         Array3DTest::requireAll(scalar_primitive.singleVariableView(scalar), expected_primitive_scalars[scalar]);
     }
-
     Array3DTest::requireAll(setup.primitive.singleVariableView(setup.pbp.n_vel_i()), expected_primitive_vel[0]);
     Array3DTest::requireAll(setup.primitive.singleVariableView(setup.pbp.n_vel_j()), expected_primitive_vel[1]);
     Array3DTest::requireAll(setup.primitive.singleVariableView(setup.pbp.n_vel_k()), expected_primitive_vel[2]);
@@ -377,6 +380,10 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive 3D with active scala
 
 TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive 2D with two velocity components and no MHD leaves the rest untouched")
 {
+    int num_ranks;
+    MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
+    if (num_ranks != 1) { SKIP("Test requires exactly 1 rank"); }
+
     ConservedToPrimitiveTestSetup setup(2, 2, false, {3, 3, 1}, NaN);
 
     // Inputs
@@ -421,6 +428,10 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive 2D with two velocity
 
 TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive converts each velocity component")
 {
+    int num_ranks;
+    MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
+    if (num_ranks != 1) { SKIP("Test requires exactly 1 rank"); }
+
     ConservedToPrimitiveTestSetup setup(3, 3, false, {2, 2, 2}, NaN);
 
     initializeVariables(setup.solution, setup.pbp, 2.0, 0.0, 3.0, {1.0, 2.0, 3.0});
@@ -481,6 +492,6 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive matches MUSIC cons_t
 
     checkAgainstRobertsDynamo(
         std::string(TEST_DATA_DIR) + "/cons_to_prim_roberts_dynamo_4ranks_rank" + std::to_string(rank),
-        std::make_shared<GhostExchangePlan>(global_domain, global_bcs, neighbours, dims, cartesian_communicator));
+        std::make_shared<GhostExchangePlan<double>>(global_domain, global_bcs, neighbours, dims, cartesian_communicator));
     MPI_Comm_free(&cartesian_communicator);
 }
