@@ -48,6 +48,8 @@ set(MULTI_RANK_TEST_FILES
     "${PROJ_TEST_DIR}/testConservedToPrimitive.cxx"
     "${PROJ_TEST_DIR}/testCorrectVelocity.cxx"
     "${PROJ_TEST_DIR}/testGhostExchangePlan.cxx"
+    "${PROJ_TEST_DIR}/testAssembleMatrix.cxx"
+    "${PROJ_TEST_DIR}/testNeighbourLinkWeights.cxx"
 )
 
 add_executable(mini_pbp_multi_rank_unit_tests ${TEST_FIXTURES} ${MULTI_RANK_TEST_FILES})
