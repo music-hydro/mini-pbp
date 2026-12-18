@@ -20,12 +20,12 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan::neighbourCellPosition returns the 
         global_end[axis] = global_start[axis] + 2 * m_dimensions[axis];
     Slab global_slab(global_start, global_end);
     DirectionalArray<GhostBoundaryConditions> global_bcs {
-        {GhostBoundaryConditions::ZERO_DERIVATIVE,
-         GhostBoundaryConditions::ZERO_DERIVATIVE,
+        {GhostBoundaryConditions::EVEN_PARITY,
+         GhostBoundaryConditions::EVEN_PARITY,
          GhostBoundaryConditions::PERIODIC,
          GhostBoundaryConditions::PERIODIC,
-         GhostBoundaryConditions::ZERO_VALUE,
-         GhostBoundaryConditions::ZERO_VALUE}
+         GhostBoundaryConditions::ODD_PARITY,
+         GhostBoundaryConditions::ODD_PARITY}
     };
     GhostExchangePlan my_plan(global_slab, global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
     Slab local_domain = my_plan.localDomain();
@@ -91,12 +91,12 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Constructor throws for boundary wit
         global_end[axis] = 2 * m_dimensions[axis];
     Slab global_slab({0, 0, 0}, global_end);
     DirectionalArray<GhostBoundaryConditions> global_bcs {
-        {GhostBoundaryConditions::ZERO_DERIVATIVE,
-         GhostBoundaryConditions::ZERO_DERIVATIVE,
+        {GhostBoundaryConditions::EVEN_PARITY,
+         GhostBoundaryConditions::EVEN_PARITY,
          GhostBoundaryConditions::PERIODIC,
          GhostBoundaryConditions::PERIODIC,
-         GhostBoundaryConditions::ZERO_VALUE,
-         GhostBoundaryConditions::ZERO_VALUE}
+         GhostBoundaryConditions::ODD_PARITY,
+         GhostBoundaryConditions::ODD_PARITY}
     };
     GhostExchangePlan my_plan(global_slab, global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
 
@@ -126,7 +126,7 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Constructor throws for boundary wit
 TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Verify local domain and bcs are correct")
 {
     DirectionalArray<GhostBoundaryConditions> global_bcs;
-    global_bcs.fill(GhostBoundaryConditions::ZERO_DERIVATIVE);
+    global_bcs.fill(GhostBoundaryConditions::EVEN_PARITY);
 
     // No divisible by 8 to allow testing where the remainder is placed.
     Slab global_domain({0, 0, 0}, {31, 41, 31});

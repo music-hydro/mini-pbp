@@ -33,12 +33,12 @@ class MpiTest
      */
     MpiTest() :
         m_global_domain_slab({0, 0, 0}, {30, 40, 30}),
-        m_global_bcs({GhostBoundaryConditions::ZERO_VALUE,
-                      GhostBoundaryConditions::ZERO_VALUE,
+        m_global_bcs({GhostBoundaryConditions::ODD_PARITY,
+                      GhostBoundaryConditions::ODD_PARITY,
                       GhostBoundaryConditions::PERIODIC,
                       GhostBoundaryConditions::PERIODIC,
-                      GhostBoundaryConditions::ZERO_DERIVATIVE,
-                      GhostBoundaryConditions::ZERO_DERIVATIVE}),
+                      GhostBoundaryConditions::EVEN_PARITY,
+                      GhostBoundaryConditions::EVEN_PARITY}),
         m_dimensions(createCartesianDimensions()),
         m_cartesian_communicator(createCartesianTopology(m_dimensions, m_global_bcs)),
         m_cartesian_coordinates(cartesianCoordinates(m_cartesian_communicator)),

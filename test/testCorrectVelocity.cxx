@@ -220,12 +220,12 @@ TEST_CASE(
 
     const std::array<int, 3> cell_counts = {8, 8, 16};
     Slab global_domain({0, 0, 0}, cell_counts);
-    const DirectionalArray<GhostBoundaryConditions> global_bcs = {GhostBoundaryConditions::ZERO_DERIVATIVE,
-                                                                  GhostBoundaryConditions::ZERO_DERIVATIVE,
+    const DirectionalArray<GhostBoundaryConditions> global_bcs = {GhostBoundaryConditions::EVEN_PARITY,
+                                                                  GhostBoundaryConditions::EVEN_PARITY,
                                                                   GhostBoundaryConditions::PERIODIC,
                                                                   GhostBoundaryConditions::PERIODIC,
-                                                                  GhostBoundaryConditions::ZERO_DERIVATIVE,
-                                                                  GhostBoundaryConditions::ZERO_DERIVATIVE};
+                                                                  GhostBoundaryConditions::EVEN_PARITY,
+                                                                  GhostBoundaryConditions::EVEN_PARITY};
 
     std::array<int, 3> dims = MpiTest::createCartesianDimensions();
     MPI_Comm communicator   = MpiTest::createCartesianTopology(dims, global_bcs);

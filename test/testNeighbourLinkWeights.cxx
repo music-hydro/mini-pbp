@@ -17,12 +17,12 @@ TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the c
 
     // The neighbouring ranks shouldn't matter
     DirectionalArray<int> neighbours({0, 0, 0, 0, 0, 0});
-    DirectionalArray<GhostBoundaryConditions> bcs({GhostBoundaryConditions::ZERO_VALUE,
-                                                   GhostBoundaryConditions::ZERO_VALUE,
-                                                   GhostBoundaryConditions::ZERO_VALUE,
-                                                   GhostBoundaryConditions::ZERO_VALUE,
-                                                   GhostBoundaryConditions::ZERO_VALUE,
-                                                   GhostBoundaryConditions::ZERO_VALUE});
+    DirectionalArray<GhostBoundaryConditions> bcs({GhostBoundaryConditions::ODD_PARITY,
+                                                   GhostBoundaryConditions::ODD_PARITY,
+                                                   GhostBoundaryConditions::ODD_PARITY,
+                                                   GhostBoundaryConditions::ODD_PARITY,
+                                                   GhostBoundaryConditions::ODD_PARITY,
+                                                   GhostBoundaryConditions::ODD_PARITY});
 
     GhostExchangePlan my_plan(global_slab, bcs, neighbours, m_dimensions, m_cartesian_communicator);
 

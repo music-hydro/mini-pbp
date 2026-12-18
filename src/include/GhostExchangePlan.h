@@ -15,8 +15,8 @@
 
 enum GhostBoundaryConditions
 {
-    ZERO_VALUE,
-    ZERO_DERIVATIVE,
+    ODD_PARITY,
+    EVEN_PARITY,
     PERIODIC,
     INNER
 };

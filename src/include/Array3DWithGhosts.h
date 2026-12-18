@@ -350,9 +350,9 @@ class Array3DWithGhosts : public Array3D<T>
         GhostBoundaryConditions bc = m_plan.localBoundaryConditions().get(axis, direction);
 
         T parity;
-        if (bc == GhostBoundaryConditions::ZERO_VALUE)
+        if (bc == GhostBoundaryConditions::ODD_PARITY)
             parity = -1.0;
-        else if (bc == GhostBoundaryConditions::ZERO_DERIVATIVE)
+        else if (bc == GhostBoundaryConditions::EVEN_PARITY)
             parity = 1.0;
         else
             throw std::runtime_error("Invalid boundary condition: " + std::to_string((int)bc));

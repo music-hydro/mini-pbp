@@ -128,8 +128,8 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 2D")
     // Periodic in x and y; the k faces are never read in 2D
     DirectionalArray<GhostBoundaryConditions> global_bcs;
     global_bcs.fill(GhostBoundaryConditions::PERIODIC);
-    global_bcs.get(2, Direction::NEGATIVE) = GhostBoundaryConditions::ZERO_DERIVATIVE;
-    global_bcs.get(2, Direction::POSITIVE) = GhostBoundaryConditions::ZERO_DERIVATIVE;
+    global_bcs.get(2, Direction::NEGATIVE) = GhostBoundaryConditions::EVEN_PARITY;
+    global_bcs.get(2, Direction::POSITIVE) = GhostBoundaryConditions::EVEN_PARITY;
     DirectionalArray<bool> bc_is_reflective;
     bc_is_reflective.fill(false);
 
@@ -155,7 +155,7 @@ TEST_CASE("TrilinosInterface::assembleCSRPressureMatrix open boundary keeps the 
     int ni = 3, nj = 3, nk = 3;
 
     DirectionalArray<GhostBoundaryConditions> global_bcs;
-    global_bcs.fill(GhostBoundaryConditions::ZERO_DERIVATIVE);
+    global_bcs.fill(GhostBoundaryConditions::EVEN_PARITY);
     double expected_pressure_at_edge;
     DirectionalArray<bool> bc_is_reflective;
     SECTION("Non-reflective")
