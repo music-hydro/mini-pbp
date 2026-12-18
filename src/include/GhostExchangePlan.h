@@ -13,12 +13,13 @@
 #include <mpi.h>
 #include <stdexcept>
 
+/// @brief The boundary conditions used to define how ghost cells are populated.
 enum GhostBoundaryConditions
 {
-    ODD_PARITY,
-    EVEN_PARITY,
-    PERIODIC,
-    INNER
+    ODD_PARITY,   ///< Ghosts cells are populated as = -1 * boundary cells.
+    EVEN_PARITY,  ///< Ghosts cells are populated as  = boundary cells.
+    PERIODIC,     ///< Ghost cells are exchanged with neighbours on the opposite boundary.
+    INNER         ///< Ghost cells are exchanged with neighbouring cells at an inner boundary.
 };
 
 class GhostExchangePlan
