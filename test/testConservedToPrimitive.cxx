@@ -463,6 +463,7 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive matches MUSIC cons_t
     std::array<int, 3> periods = {1, 1, 1};
     MPI_Comm cartesian_communicator;
     MPI_Cart_create(MPI_COMM_WORLD, 3, dims.data(), periods.data(), false, &cartesian_communicator);
+
     int rank;
     MPI_Comm_rank(cartesian_communicator, &rank);
 
@@ -475,8 +476,8 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive matches MUSIC cons_t
                        &neighbours.get(axis, Direction::NEGATIVE),
                        &neighbours.get(axis, Direction::POSITIVE));
     }
-    DirectionalArray<BoundaryConditions> global_bcs;
-    global_bcs.fill(BoundaryConditions::PERIODIC);
+    DirectionalArray<GhostBoundaryConditions> global_bcs;
+    global_bcs.fill(GhostBoundaryConditions::PERIODIC);
 
     checkAgainstRobertsDynamo(
         std::string(TEST_DATA_DIR) + "/cons_to_prim_roberts_dynamo_4ranks_rank" + std::to_string(rank),

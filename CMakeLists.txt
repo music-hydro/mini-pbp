@@ -24,9 +24,11 @@ set(HEADER_FILES
     "${INCLUDE_DIRS}/PackedVariables.h"
     "${INCLUDE_DIRS}/Slab.h"
     "${INCLUDE_DIRS}/PhysicsBasedPreconditioner.h"
+    "${INCLUDE_DIRS}/PressureCSRMatrix.h"
 )
 set(IMPLEMENTATION_FILES
     "${SRC_DIR}/PhysicsBasedPreconditioner.cxx"
+    "${SRC_DIR}/PressureCSRMatrix.cxx"
 )
 
 add_library("${PROJECT_NAME}_lib" ${HEADER_FILES} ${IMPLEMENTATION_FILES})
