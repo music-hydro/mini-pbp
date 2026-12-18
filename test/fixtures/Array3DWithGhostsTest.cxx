@@ -47,7 +47,7 @@ class Array3DWithGhostsTest : public MpiTest
             m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
 
         // Create an Array3DWithGhosts instance wrapping the Array3D
-        my_array_with_ghosts = std::make_shared<Array3DWithGhosts<double>>(*my_array, *my_plan);
+        my_array_with_ghosts = std::make_shared<Array3DWithGhosts<double>>(*my_array, my_plan);
 
         // Populate the 1D array with the rank of the current process
         int my_rank = my_plan->myRank();

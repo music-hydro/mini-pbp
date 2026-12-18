@@ -7,6 +7,24 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <mpi.h>
 #include <string>
+#include <type_traits>
+
+// Test copy and move constructors have been deleted
+static_assert(!std::is_copy_constructible_v<GhostExchangePlan>);
+static_assert(!std::is_copy_assignable_v<GhostExchangePlan>);
+static_assert(!std::is_move_constructible_v<GhostExchangePlan>);
+static_assert(!std::is_move_assignable_v<GhostExchangePlan>);
+
+TEST_CASE_METHOD(MpiTest, "Only one instance of GhostExchangePlan can exists at any time")
+{
+    {
+        GhostExchangePlan plan_1(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
+        REQUIRE_THROWS_WITH(
+            GhostExchangePlan(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator),
+            Catch::Matchers::ContainsSubstring("GhostExchangePlan instance already exists"));
+    }
+    REQUIRE_NOTHROW(GhostExchangePlan(m_global_domain_slab, m_global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator));
+}
 
 TEST_CASE_METHOD(MpiTest, "GhostExchangePlan::neighbourCellPosition returns the correct positions")
 {
@@ -98,7 +116,6 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Constructor throws for boundary wit
          GhostBoundaryConditions::ODD_PARITY,
          GhostBoundaryConditions::ODD_PARITY}
     };
-    GhostExchangePlan my_plan(global_slab, global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
 
     // Test one axis at a time
     for (unsigned int axis = 0; axis < 3; ++axis)

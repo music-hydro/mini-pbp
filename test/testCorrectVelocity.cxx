@@ -13,7 +13,7 @@ struct CorrectVelocityTestSetup
     int ndim, nmom;
     std::array<int, 3> nc;
     size_t size;
-    GhostExchangePlan plan;
+    std::shared_ptr<const GhostExchangePlan> plan;
     std::vector<double> solution_raw;
     std::vector<double> solution_dPd_raw;
     std::vector<double> squared_sound_speed_raw;
@@ -54,7 +54,7 @@ struct CorrectVelocityTestSetup
                              const int nmom,
                              const bool mhd_enabled,
                              const std::array<int, 3>& cell_counts,
-                             const GhostExchangePlan& exchange_plan) :
+                             std::shared_ptr<const GhostExchangePlan> exchange_plan) :
         ndim(ndim),
         nmom(nmom),
         nc(cell_counts),
@@ -97,9 +97,10 @@ TEST_CASE(
 
     std::array<int, 3> dims = MpiTest::createCartesianDimensions();
     MPI_Comm communicator   = MpiTest::createCartesianTopology(dims, global_bcs);
-    GhostExchangePlan plan(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
+    std::shared_ptr<GhostExchangePlan> plan =
+        std::make_shared<GhostExchangePlan>(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
 
-    int my_rank = plan.myRank();
+    int my_rank = plan->myRank();
     CorrectVelocityTestSetup setup(3, 3, true, cell_counts, plan);
 
     // Initialise problem
@@ -187,7 +188,8 @@ TEST_CASE("PhysicsBasedPreconditioner::correctVelocity")
     DirectionalArray<GhostBoundaryConditions> global_bcs;
     global_bcs.fill(GhostBoundaryConditions::PERIODIC);
 
-    GhostExchangePlan plan(global_domain, global_bcs, neighbours, dims, cartesian_communicator);
+    std::shared_ptr<GhostExchangePlan> plan =
+        std::make_shared<GhostExchangePlan>(global_domain, global_bcs, neighbours, dims, cartesian_communicator);
 
     CorrectVelocityTestSetup setup(3, 3, true, cell_counts, plan);
 

@@ -20,12 +20,12 @@ TEST_CASE("Post-solve section of preconditioner works as expected for roberts dy
     const bool mhd_enabled                  = true;
     const std::array<double, 3> cell_widths = {0.0625, 0.0625, 0.0625};
     const Slab global_domain({0, 0, 0}, {global_ni, global_nj, global_nk});
-    const GhostExchangePlan plan = GhostExchangePlanTest::periodicPlan(global_domain);
-    const Slab local_domain      = plan.localDomain();
-    const unsigned int ni        = local_domain.extent(0);
-    const unsigned int nj        = local_domain.extent(1);
-    const unsigned int nk        = local_domain.extent(2);
-    const size_t num_cells       = local_domain.volume();
+    std::shared_ptr<GhostExchangePlan> plan = GhostExchangePlanTest::periodicPlan(global_domain);
+    const Slab local_domain                 = plan->localDomain();
+    const unsigned int ni                   = local_domain.extent(0);
+    const unsigned int nj                   = local_domain.extent(1);
+    const unsigned int nk                   = local_domain.extent(2);
+    const size_t num_cells                  = local_domain.volume();
 
     std::vector<double> solution_raw(num_cells * PhysicsBasedPreconditioner::num_sol_vars());
     std::vector<double> solution_dPd_raw(num_cells * PhysicsBasedPreconditioner::num_sol_dPd_vars());
@@ -59,8 +59,8 @@ TEST_CASE("Post-solve section of preconditioner works as expected for roberts dy
     // Determine MPI setup
     int num_ranks;
     int rank;
-    MPI_Comm_size(plan.communicator(), &num_ranks);
-    MPI_Comm_rank(plan.communicator(), &rank);
+    MPI_Comm_size(plan->communicator(), &num_ranks);
+    MPI_Comm_rank(plan->communicator(), &rank);
     if (num_ranks != 1 && num_ranks != 4) { SKIP("Test requires exactly 1 or 4 ranks"); }
 
     // Read input data from file

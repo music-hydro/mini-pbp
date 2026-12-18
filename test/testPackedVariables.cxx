@@ -141,7 +141,7 @@ TEST_CASE("PackedVariablesWithGhosts can wrap a contiguous subset of a parent")
     for (size_t i = 0; i < input.size(); ++i)
         input[i] = static_cast<double>(i);
 
-    const GhostExchangePlan plan = GhostExchangePlanTest::arbitraryPlan();
+    std::shared_ptr<GhostExchangePlan> plan = GhostExchangePlanTest::arbitraryPlan();
     PackedVariablesWithGhosts parent(input, ni, nj, nk, plan);
     PackedVariablesWithGhosts subset(parent, 2, 3);
 

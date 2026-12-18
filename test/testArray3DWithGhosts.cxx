@@ -244,7 +244,7 @@ TEST_CASE_METHOD(Array3DWithGhostsTest, "Array3DWithGhosts constructed from a su
     Array3D<double> sub_array(full_array, Slab({2, 2, 2}, {8, 8, 8}));
 
     // Create an Array3DWithGhosts instance wrapping the Array3D
-    REQUIRE_THROWS_WITH(Array3DWithGhosts<double>(sub_array, *my_plan),
+    REQUIRE_THROWS_WITH(Array3DWithGhosts<double>(sub_array, my_plan),
                         Catch::Matchers::ContainsSubstring("A sub array cannot be used to create an array with ghosts"));
 }
 
@@ -258,7 +258,7 @@ TEST_CASE_METHOD(Array3DWithGhostsTest, "Array3DWithGhosts::operator()(i,j,k) th
     std::vector<double> input_1d(size);
 
     Array3D<double> inner_array(n, n, n, input_1d);
-    Array3DWithGhosts<double> a(inner_array, *my_plan);
+    Array3DWithGhosts<double> a(inner_array, my_plan);
 
     // Negative
     REQUIRE_THROWS_WITH(a(-4, 3, 3), Catch::Matchers::ContainsSubstring("Requested cell out of slab range for axis 0"));

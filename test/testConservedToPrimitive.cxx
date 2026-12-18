@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include <memory>
 #include <mpi.h>
 #include <string>
 #include <utility>
@@ -58,7 +59,7 @@ namespace
         int ndim, nmom;
         std::array<int, 3> nc;
         size_t size;
-        GhostExchangePlan plan;
+        std::shared_ptr<const GhostExchangePlan> plan;
         std::vector<double> solution_raw;
         std::vector<double> solution_dPd_raw;
         std::vector<double> squared_sound_speed_raw;
@@ -105,7 +106,7 @@ namespace
                                       const int nmom,
                                       const bool mhd_enabled,
                                       const std::array<int, 3>& cell_counts,
-                                      const GhostExchangePlan& exchange_plan,
+                                      std::shared_ptr<const GhostExchangePlan> exchange_plan,
                                       const double primitive_initial_value = 0.0,
                                       const double conserved_initial_value = 1.0) :
             nc(cell_counts),
@@ -135,7 +136,7 @@ namespace
      * @param[in] file_prefix - The prefix of the files containing inputs and expected outputs.
      * @param[in] plan - The ghost exchange plan required for the chosen number opf ranks (should be periodic in all directions).
      */
-    void checkAgainstRobertsDynamo(const std::string& file_prefix, GhostExchangePlan& plan)
+    void checkAgainstRobertsDynamo(const std::string& file_prefix, std::shared_ptr<GhostExchangePlan> plan)
     {
         FILE* file = fopen((file_prefix + "_inputs.dat").c_str(), "r");
         REQUIRE(file != nullptr);
@@ -445,8 +446,8 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive matches MUSIC cons_t
     if (num_ranks != 1) { SKIP("Test requires exactly 1 rank"); }
 
     Slab global_domain({0, 0, 0}, {16, 16, 16});
-    GhostExchangePlan plan = GhostExchangePlanTest::periodicPlan(global_domain);
-    checkAgainstRobertsDynamo(std::string(TEST_DATA_DIR) + "/cons_to_prim_roberts_dynamo_1rank_rank0", plan);
+    checkAgainstRobertsDynamo(std::string(TEST_DATA_DIR) + "/cons_to_prim_roberts_dynamo_1rank_rank0",
+                              GhostExchangePlanTest::periodicPlan(global_domain));
 }
 
 TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive matches MUSIC cons_to_prim on the Roberts dynamo test on 4 ranks")
@@ -478,8 +479,8 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive matches MUSIC cons_t
     DirectionalArray<GhostBoundaryConditions> global_bcs;
     global_bcs.fill(GhostBoundaryConditions::PERIODIC);
 
-    GhostExchangePlan plan(global_domain, global_bcs, neighbours, dims, cartesian_communicator);
-    checkAgainstRobertsDynamo(std::string(TEST_DATA_DIR) + "/cons_to_prim_roberts_dynamo_4ranks_rank" + std::to_string(rank),
-                              plan);
+    checkAgainstRobertsDynamo(
+        std::string(TEST_DATA_DIR) + "/cons_to_prim_roberts_dynamo_4ranks_rank" + std::to_string(rank),
+        std::make_shared<GhostExchangePlan>(global_domain, global_bcs, neighbours, dims, cartesian_communicator));
     MPI_Comm_free(&cartesian_communicator);
 }

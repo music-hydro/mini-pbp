@@ -7,6 +7,7 @@
 #include "Slab.h"
 #include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <memory>
 #include <vector>
 
 TEST_CASE_METHOD(MpiTest, "PressureCSRMatrix::neighbourLinkWeights returns the correct weights for 2D and 3D")
@@ -25,11 +26,12 @@ TEST_CASE_METHOD(MpiTest, "PressureCSRMatrix::neighbourLinkWeights returns the c
                                                    GhostBoundaryConditions::EVEN_PARITY,
                                                    GhostBoundaryConditions::EVEN_PARITY});
 
-    GhostExchangePlan my_plan(global_slab, bcs, neighbours, m_dimensions, m_cartesian_communicator);
+    std::shared_ptr<GhostExchangePlan> my_plan =
+        std::make_shared<GhostExchangePlan>(global_slab, bcs, neighbours, m_dimensions, m_cartesian_communicator);
 
     // Allocate a 1D array equal to the size of a 3D array
-    const DirectionalArray<GhostBoundaryConditions> local_bcs = my_plan.localBoundaryConditions();
-    const Slab local_domain                                   = my_plan.localDomain();
+    const DirectionalArray<GhostBoundaryConditions> local_bcs = my_plan->localBoundaryConditions();
+    const Slab local_domain                                   = my_plan->localDomain();
     const size_t size                                         = local_domain.volume();
     const unsigned int ni                                     = local_domain.extent(0);
     const unsigned int nj                                     = local_domain.extent(1);
@@ -69,7 +71,7 @@ TEST_CASE_METHOD(MpiTest, "PressureCSRMatrix::neighbourLinkWeights returns the c
     // Correct expected weights to account for ranks having different INNER boundaries
     for (unsigned int idx = 0; idx < ndim * 2; idx++)
     {
-        if (my_plan.localBoundaryConditions()[idx] == GhostBoundaryConditions::INNER)
+        if (my_plan->localBoundaryConditions()[idx] == GhostBoundaryConditions::INNER)
         {
             expected_lower_bound_weights[idx] = 1.0;
             expected_upper_bound_weights[idx] = 1.0;

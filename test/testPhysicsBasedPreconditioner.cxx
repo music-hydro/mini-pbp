@@ -12,9 +12,10 @@ TEST_CASE_METHOD(PhysicsBasedPreconditionerTest,
     int n    = 2;
     int size = n * n * n;
     std::vector<double> invalid_solution_raw(size);
-    PackedVariablesWithGhosts invalid_solution(invalid_solution_raw, n, n, n, GhostExchangePlanTest::arbitraryPlan());
+    std::shared_ptr<GhostExchangePlan> plan = GhostExchangePlanTest::arbitraryPlan();
+    PackedVariablesWithGhosts invalid_solution(invalid_solution_raw, n, n, n, plan);
 
-    alloc_solution(n, n, n);
+    alloc_solution(n, n, n, plan);
 
     REQUIRE_THROWS_WITH(
         PhysicsBasedPreconditioner(1.0, 3, 3, false, {1.0, 1.0, 1.0}, invalid_solution, *solution_dPd, *squared_sound_speed),

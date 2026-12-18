@@ -17,7 +17,7 @@ struct AssemblePressureMatrixTestSetup
     DirectionalArray<GhostBoundaryConditions> global_bcs;
     std::array<int, 3> dimensions;
     MPI_Comm communicator;
-    GhostExchangePlan plan;
+    std::shared_ptr<GhostExchangePlan> plan;
     std::array<unsigned int, 3> nc;
     size_t size;
     std::vector<DirectionalArray<double>> laplacian_coefficients_data;
@@ -42,9 +42,13 @@ struct AssemblePressureMatrixTestSetup
                                     const double squared_sound_speed_value) :
         dimensions(MpiTest::createCartesianDimensions()),
         communicator(MpiTest::createCartesianTopology(dimensions, global_bcs)),
-        plan(Slab({0, 0, 0}, cell_counts), global_bcs, MpiTest::neighbours(communicator), dimensions, communicator),
-        nc({plan.localDomain().extent(0), plan.localDomain().extent(1), plan.localDomain().extent(2)}),
-        size(plan.localDomain().volume()),
+        plan(std::make_shared<GhostExchangePlan>(Slab({0, 0, 0}, cell_counts),
+                                                 global_bcs,
+                                                 MpiTest::neighbours(communicator),
+                                                 dimensions,
+                                                 communicator)),
+        nc({plan->localDomain().extent(0), plan->localDomain().extent(1), plan->localDomain().extent(2)}),
+        size(plan->localDomain().volume()),
         laplacian_coefficients_data(size),
         laplacian_coefficients(nc[0], nc[1], nc[2], laplacian_coefficients_data),
         solution_data(PhysicsBasedPreconditioner::num_sol_vars() * size),
@@ -187,7 +191,7 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix satisfies the Robe
 
     // Populate Laplacian coefficients
     std::vector<DirectionalArray<double>> laplacian_coefficients_data;
-    for (int cell_idx = 0; cell_idx < setup.plan.localDomain().volume(); cell_idx++)
+    for (int cell_idx = 0; cell_idx < setup.plan->localDomain().volume(); cell_idx++)
         setup.laplacian_coefficients_data[cell_idx].fill(2.5600000000000000E+002);
 
     // populate solution arrays
