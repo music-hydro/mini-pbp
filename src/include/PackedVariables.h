@@ -166,7 +166,7 @@ class BasePackedVariables
 /**
  * @class PackedVariablesWithGhosts
  *
- * @brief A class for storing packed variable arrays with ghost arrays.
+ * @brief A class for storing packed variable arrays with ghosts.
  */
 class PackedVariablesWithGhosts : public BasePackedVariables<Array3DWithGhosts<double>>
 {
@@ -226,7 +226,7 @@ class PackedVariablesWithGhosts : public BasePackedVariables<Array3DWithGhosts<d
 /**
  * @class PackedVariables
  *
- * @brief A class for storing packed variable arrays without ghost arrays.
+ * @brief A class for storing packed variable arrays without ghosts.
  */
 class PackedVariables : public BasePackedVariables<Array3D<double>>
 {
