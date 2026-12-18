@@ -12,7 +12,7 @@ struct CorrectVelocityTestSetup
     int ndim, nmom;
     std::array<int, 3> nc;
     size_t size;
-    GhostExchangePlan plan;
+    std::shared_ptr<const GhostExchangePlan> plan;
     std::vector<double> solution_raw;
     std::vector<double> solution_dPd_raw;
     std::vector<double> squared_sound_speed_raw;
@@ -53,7 +53,7 @@ struct CorrectVelocityTestSetup
                              const int nmom,
                              const bool mhd_enabled,
                              const std::array<int, 3>& cell_counts,
-                             const GhostExchangePlan& exchange_plan) :
+                             std::shared_ptr<const GhostExchangePlan> exchange_plan) :
         ndim(ndim),
         nmom(nmom),
         nc(cell_counts),
@@ -86,7 +86,7 @@ struct CorrectVelocityTestSetup
  * @param[in] file_prefix - The prefix of the files containing inputs and expected outputs.
  * @param[in] plan - The ghost exchange plan required for the chosen number opf ranks (should be periodic in all directions).
  */
-void checkAgainstRobertsDynamo(const std::string& file_prefix, const GhostExchangePlan& plan)
+void checkAgainstRobertsDynamo(const std::string& file_prefix, std::shared_ptr<const GhostExchangePlan> plan)
 {
     FILE* inputs_file = fopen((file_prefix + "_inputs.dat").c_str(), "r");
     REQUIRE(inputs_file != nullptr);
@@ -203,11 +203,10 @@ TEST_CASE("PhysicsBasedPreconditioner::correctVelocity roberts dynamo problem 1 
     DirectionalArray<GhostBoundaryConditions> global_bcs;
     global_bcs.fill(GhostBoundaryConditions::PERIODIC);
 
-    GhostExchangePlan plan(global_domain, global_bcs, neighbours, dims, cartesian_communicator);
-
-    checkAgainstRobertsDynamo(std::string(TEST_DATA_DIR) + "/velocity_correction_roberts_dynamo_" + std::to_string(num_ranks) +
-                                  "rank_rank" + std::to_string(rank),
-                              plan);
+    checkAgainstRobertsDynamo(
+        std::string(TEST_DATA_DIR) + "/velocity_correction_roberts_dynamo_" + std::to_string(num_ranks) + "rank_rank" +
+            std::to_string(rank),
+        std::make_shared<GhostExchangePlan>(global_domain, global_bcs, neighbours, dims, cartesian_communicator));
 }
 
 TEST_CASE(
@@ -228,9 +227,10 @@ TEST_CASE(
 
     std::array<int, 3> dims = MpiTest::createCartesianDimensions();
     MPI_Comm communicator   = MpiTest::createCartesianTopology(dims, global_bcs);
-    GhostExchangePlan plan(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
+    std::shared_ptr<GhostExchangePlan> plan =
+        std::make_shared<GhostExchangePlan>(global_domain, global_bcs, MpiTest::neighbours(communicator), dims, communicator);
 
-    int my_rank = plan.myRank();
+    int my_rank = plan->myRank();
     CorrectVelocityTestSetup setup(3, 3, true, cell_counts, plan);
 
     // Initialise problem

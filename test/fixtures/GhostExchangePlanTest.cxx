@@ -11,6 +11,7 @@
 
 #include "DirectionalArray.h"
 #include "MpiTest.cxx"
+#include <memory>
 #include <mpi.h>
 
 class GhostExchangePlanTest : public MpiTest
@@ -22,7 +23,7 @@ class GhostExchangePlanTest : public MpiTest
      * @param[in] global_domain - The global domain defining the cells for the entire problem.
      * @returns The arbitrary GhostExchangePlan
      */
-    static GhostExchangePlan arbitraryPlan(const Slab& global_domain)
+    static std::shared_ptr<GhostExchangePlan> arbitraryPlan(const Slab& global_domain)
     {
         // The plan shouldn't matter here
         DirectionalArray<GhostBoundaryConditions> bcs;
@@ -31,11 +32,10 @@ class GhostExchangePlanTest : public MpiTest
         neighbours.fill(0);
         // Equivalent to one rank
         std::array<int, 3> dims = createCartesianDimensions();
-        GhostExchangePlan plan(global_domain, bcs, neighbours, dims, createCartesianTopology(dims, bcs));
-        return plan;
+        return std::make_shared<GhostExchangePlan>(global_domain, bcs, neighbours, dims, createCartesianTopology(dims, bcs));
     }
 
-    static GhostExchangePlan arbitraryPlan()
+    static std::shared_ptr<GhostExchangePlan> arbitraryPlan()
     {
         Slab global_domain({0, 0, 0}, {3, 3, 3});
         return arbitraryPlan(global_domain);
@@ -48,14 +48,14 @@ class GhostExchangePlanTest : public MpiTest
      *
      * @returns The periodic GhostExchangePlan
      */
-    static GhostExchangePlan periodicPlan(const Slab& global_domain)
+    static std::shared_ptr<GhostExchangePlan> periodicPlan(const Slab& global_domain)
     {
         DirectionalArray<GhostBoundaryConditions> global_bcs;
         global_bcs.fill(GhostBoundaryConditions::PERIODIC);
         std::array<int, 3> communicator_dimensions(createCartesianDimensions());
         MPI_Comm communicator(createCartesianTopology(communicator_dimensions, global_bcs));
         DirectionalArray<int> nghbrs(neighbours(communicator));
-        return GhostExchangePlan(global_domain, global_bcs, nghbrs, communicator_dimensions, communicator);
+        return std::make_shared<GhostExchangePlan>(global_domain, global_bcs, nghbrs, communicator_dimensions, communicator);
     }
 };
 
