@@ -139,7 +139,7 @@ DirectionalArray<double> TrilinosInterface::neighbourLinkWeights(const int i,
                                                                  const int j,
                                                                  const int k,
                                                                  const Slab& local_domain,
-                                                                 const DirectionalArray<BoundaryConditions> local_bcs) const
+                                                                 const DirectionalArray<GhostBoundaryConditions> local_bcs) const
 {
     DirectionalArray<double> weights;
     weights.fill(0.0);
@@ -153,7 +153,7 @@ DirectionalArray<double> TrilinosInterface::neighbourLinkWeights(const int i,
              // Is a -ve boundary is reflective
              bc_is_reflective.get(axis, Direction::NEGATIVE) &&
              // Is on the -ve edge of the global domain
-             local_bcs.get(axis, Direction::NEGATIVE) != BoundaryConditions::INNER) ?
+             local_bcs.get(axis, Direction::NEGATIVE) != GhostBoundaryConditions::INNER) ?
                 0.0 :
                 1.0;
         weights.get(axis, Direction::POSITIVE) =
@@ -162,7 +162,7 @@ DirectionalArray<double> TrilinosInterface::neighbourLinkWeights(const int i,
              // Is a +ve boundary is reflective
              bc_is_reflective.get(axis, Direction::POSITIVE) &&
              // Is on the +ve edge of the global domain
-             local_bcs.get(axis, Direction::POSITIVE) != BoundaryConditions::INNER) ?
+             local_bcs.get(axis, Direction::POSITIVE) != GhostBoundaryConditions::INNER) ?
                 0.0 :
                 1.0;
     }

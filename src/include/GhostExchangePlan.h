@@ -13,7 +13,7 @@
 #include <mpi.h>
 #include <stdexcept>
 
-enum BoundaryConditions
+enum GhostBoundaryConditions
 {
     ZERO_VALUE,
     ZERO_DERIVATIVE,
@@ -56,7 +56,7 @@ class GhostExchangePlan
      * @param[in] communicator - The MPI communicator for this plan.
      */
     GhostExchangePlan(const Slab& global_domain,
-                      const DirectionalArray<BoundaryConditions>& global_boundary_conditions,
+                      const DirectionalArray<GhostBoundaryConditions>& global_boundary_conditions,
                       const DirectionalArray<int>& neighbours,
                       const std::array<int, 3> communicator_dimensions,
                       const MPI_Comm& communicator) :
@@ -91,7 +91,7 @@ class GhostExchangePlan
         const int global_start      = globalDomain().start(axis);
         const int global_end        = globalDomain().end(axis);
         int n                       = globalDomain().extent(axis);
-        if (globalBoundaryConditions().get(axis, direction) == BoundaryConditions::PERIODIC)
+        if (globalBoundaryConditions().get(axis, direction) == GhostBoundaryConditions::PERIODIC)
         {
             const int offset = position[axis] - global_start;
             position[axis]   = global_start + ((offset % n) + n) % n;
@@ -107,7 +107,7 @@ class GhostExchangePlan
      * @return An array of boundary conditions with the following structure:
      *              {-x, +x, -y, +y, -z, +z}
      */
-    DirectionalArray<BoundaryConditions> globalBoundaryConditions() const
+    DirectionalArray<GhostBoundaryConditions> globalBoundaryConditions() const
     { return m_global_boundary_conditions; }
 
     /**
@@ -116,7 +116,7 @@ class GhostExchangePlan
      * @return An array of boundary conditions with the following structure:
      *              {-x, +x, -y, +y, -z, +z}
      */
-    DirectionalArray<BoundaryConditions> localBoundaryConditions() const
+    DirectionalArray<GhostBoundaryConditions> localBoundaryConditions() const
     { return m_local_boundary_conditions; }
 
     /**
@@ -172,9 +172,9 @@ class GhostExchangePlan
     /// @brief The local domain defining the cells for the current rank.
     const Slab m_local_domain;
     /// @brief The boundary conditions for the global domain for the entire problem.
-    const DirectionalArray<BoundaryConditions> m_global_boundary_conditions;
+    const DirectionalArray<GhostBoundaryConditions> m_global_boundary_conditions;
     /// @brief The boundary conditions for the local domain for the current rank.
-    const DirectionalArray<BoundaryConditions> m_local_boundary_conditions;
+    const DirectionalArray<GhostBoundaryConditions> m_local_boundary_conditions;
 
     /**
      * @brief Get the rank of the current MPI process in the communicator
@@ -230,13 +230,13 @@ class GhostExchangePlan
      *
      * @returns The boundary conditions for the local domain for the current rank.
      */
-    DirectionalArray<BoundaryConditions> determineLocalBCs()
+    DirectionalArray<GhostBoundaryConditions> determineLocalBCs()
     {
         // Get the coordinates of this rank in the cartesian MPI topology
         std::array<int, 3> coordinates = determineCartesianCoordinates();
 
-        DirectionalArray<BoundaryConditions> local_bcs;
-        local_bcs.fill(BoundaryConditions::INNER);
+        DirectionalArray<GhostBoundaryConditions> local_bcs;
+        local_bcs.fill(GhostBoundaryConditions::INNER);
         for (unsigned int axis = 0; axis < 3U; axis++)
         {
             // Do not link these two if statements as, in a single rank case, these -ve and +ve bounds can be at the same coordinate
@@ -251,10 +251,10 @@ class GhostExchangePlan
         {
             if (m_neighbours[axis_direction] == MPI_PROC_NULL)
             {
-                if (local_bcs[axis_direction] == BoundaryConditions::PERIODIC)
+                if (local_bcs[axis_direction] == GhostBoundaryConditions::PERIODIC)
                     throw std::invalid_argument("No neighbour found at periodic boundary");
 
-                if (local_bcs[axis_direction] == BoundaryConditions::INNER)
+                if (local_bcs[axis_direction] == GhostBoundaryConditions::INNER)
                     throw std::invalid_argument("No neighbour found at inner boundary");
             }
         }

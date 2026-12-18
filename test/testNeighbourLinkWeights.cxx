@@ -17,23 +17,23 @@ TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the c
 
     // The neighbouring ranks shouldn't matter
     DirectionalArray<int> neighbours({0, 0, 0, 0, 0, 0});
-    DirectionalArray<BoundaryConditions> bcs({BoundaryConditions::ZERO_VALUE,
-                                              BoundaryConditions::ZERO_VALUE,
-                                              BoundaryConditions::ZERO_VALUE,
-                                              BoundaryConditions::ZERO_VALUE,
-                                              BoundaryConditions::ZERO_VALUE,
-                                              BoundaryConditions::ZERO_VALUE});
+    DirectionalArray<GhostBoundaryConditions> bcs({GhostBoundaryConditions::ZERO_VALUE,
+                                                   GhostBoundaryConditions::ZERO_VALUE,
+                                                   GhostBoundaryConditions::ZERO_VALUE,
+                                                   GhostBoundaryConditions::ZERO_VALUE,
+                                                   GhostBoundaryConditions::ZERO_VALUE,
+                                                   GhostBoundaryConditions::ZERO_VALUE});
 
     GhostExchangePlan my_plan(global_slab, bcs, neighbours, m_dimensions, m_cartesian_communicator);
 
     // Allocate a 1D array equal to the size of a 3D array
-    const DirectionalArray<BoundaryConditions> local_bcs = my_plan.localBoundaryConditions();
-    const Slab local_domain                              = my_plan.localDomain();
-    const size_t size                                    = local_domain.volume();
-    const unsigned int ni                                = local_domain.extent(0);
-    const unsigned int nj                                = local_domain.extent(1);
-    const unsigned int nk                                = local_domain.extent(2);
-    std::vector<double> input_1d                         = std::vector<double>(size);
+    const DirectionalArray<GhostBoundaryConditions> local_bcs = my_plan.localBoundaryConditions();
+    const Slab local_domain                                   = my_plan.localDomain();
+    const size_t size                                         = local_domain.volume();
+    const unsigned int ni                                     = local_domain.extent(0);
+    const unsigned int nj                                     = local_domain.extent(1);
+    const unsigned int nk                                     = local_domain.extent(2);
+    std::vector<double> input_1d                              = std::vector<double>(size);
     Array3D<double> my_array(ni, nj, nk, input_1d);
     Array3DWithGhosts<double> my_array_with_ghosts(my_array, my_plan);
 
@@ -73,7 +73,7 @@ TEST_CASE_METHOD(MpiTest, "TrilinosInterface::neighbourLinkWeights returns the c
     // Correct expected weights to account for ranks having different INNER boundaries
     for (unsigned int idx = 0; idx < ndim * 2; idx++)
     {
-        if (my_plan.localBoundaryConditions()[idx] == BoundaryConditions::INNER)
+        if (my_plan.localBoundaryConditions()[idx] == GhostBoundaryConditions::INNER)
         {
             expected_lower_bound_weights[idx] = 1.0;
             expected_upper_bound_weights[idx] = 1.0;

@@ -483,8 +483,8 @@ TEST_CASE("PhysicsBasedPreconditioner::conservedToPrimitive matches MUSIC cons_t
                        &neighbours.get(axis, Direction::NEGATIVE),
                        &neighbours.get(axis, Direction::POSITIVE));
     }
-    DirectionalArray<BoundaryConditions> global_bcs;
-    global_bcs.fill(BoundaryConditions::PERIODIC);
+    DirectionalArray<GhostBoundaryConditions> global_bcs;
+    global_bcs.fill(GhostBoundaryConditions::PERIODIC);
 
     GhostExchangePlan plan(global_domain, global_bcs, neighbours, dims, cartesian_communicator);
     checkAgainstRobertsDynamo(std::string(TEST_DATA_DIR) + "/cons_to_prim_roberts_dynamo_4ranks_rank" + std::to_string(rank),

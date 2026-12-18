@@ -345,14 +345,14 @@ class Array3DWithGhosts : public Array3D<T>
      */
     void applyBoundaryConditions(unsigned int axis, Direction direction)
     {
-        Array2D<T> ghost_plane    = m_ghosts.get(axis, direction);
-        Array2D<T> boundary_plane = m_boundaries.get(axis, direction);
-        BoundaryConditions bc     = m_plan.localBoundaryConditions().get(axis, direction);
+        Array2D<T> ghost_plane     = m_ghosts.get(axis, direction);
+        Array2D<T> boundary_plane  = m_boundaries.get(axis, direction);
+        GhostBoundaryConditions bc = m_plan.localBoundaryConditions().get(axis, direction);
 
         T parity;
-        if (bc == BoundaryConditions::ZERO_VALUE)
+        if (bc == GhostBoundaryConditions::ZERO_VALUE)
             parity = -1.0;
-        else if (bc == BoundaryConditions::ZERO_DERIVATIVE)
+        else if (bc == GhostBoundaryConditions::ZERO_DERIVATIVE)
             parity = 1.0;
         else
             throw std::runtime_error("Invalid boundary condition: " + std::to_string((int)bc));

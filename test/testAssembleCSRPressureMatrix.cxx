@@ -14,7 +14,7 @@
 
 struct AssemblePressureMatrixTestSetup
 {
-    DirectionalArray<BoundaryConditions> global_bcs;
+    DirectionalArray<GhostBoundaryConditions> global_bcs;
     std::array<int, 3> dimensions;
     MPI_Comm communicator;
     GhostExchangePlan plan;
@@ -35,7 +35,7 @@ struct AssemblePressureMatrixTestSetup
                                     const int ndim,
                                     const int nmom,
                                     const bool mhd_enabled,
-                                    const DirectionalArray<BoundaryConditions> global_bcs,
+                                    const DirectionalArray<GhostBoundaryConditions> global_bcs,
                                     const std::array<int, 3>& cell_counts,
                                     const double laplacian_coefficients_value,
                                     const double sol_rho_value,
@@ -93,8 +93,8 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 3D")
     int ni = 3, nj = 3, nk = 3;
 
     // Periodic in x and y; the k faces are never read in 2D
-    DirectionalArray<BoundaryConditions> global_bcs;
-    global_bcs.fill(BoundaryConditions::PERIODIC);
+    DirectionalArray<GhostBoundaryConditions> global_bcs;
+    global_bcs.fill(GhostBoundaryConditions::PERIODIC);
     DirectionalArray<bool> bc_is_reflective;
     bc_is_reflective.fill(false);
 
@@ -126,10 +126,10 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix 2D")
     int ni = 3, nj = 3, nk = 1;
 
     // Periodic in x and y; the k faces are never read in 2D
-    DirectionalArray<BoundaryConditions> global_bcs;
-    global_bcs.fill(BoundaryConditions::PERIODIC);
-    global_bcs.get(2, Direction::NEGATIVE) = BoundaryConditions::ZERO_DERIVATIVE;
-    global_bcs.get(2, Direction::POSITIVE) = BoundaryConditions::ZERO_DERIVATIVE;
+    DirectionalArray<GhostBoundaryConditions> global_bcs;
+    global_bcs.fill(GhostBoundaryConditions::PERIODIC);
+    global_bcs.get(2, Direction::NEGATIVE) = GhostBoundaryConditions::ZERO_DERIVATIVE;
+    global_bcs.get(2, Direction::POSITIVE) = GhostBoundaryConditions::ZERO_DERIVATIVE;
     DirectionalArray<bool> bc_is_reflective;
     bc_is_reflective.fill(false);
 
@@ -154,8 +154,8 @@ TEST_CASE("TrilinosInterface::assembleCSRPressureMatrix open boundary keeps the 
     const bool mhd_enabled  = true;
     int ni = 3, nj = 3, nk = 3;
 
-    DirectionalArray<BoundaryConditions> global_bcs;
-    global_bcs.fill(BoundaryConditions::ZERO_DERIVATIVE);
+    DirectionalArray<GhostBoundaryConditions> global_bcs;
+    global_bcs.fill(GhostBoundaryConditions::ZERO_DERIVATIVE);
     double expected_pressure_at_edge;
     DirectionalArray<bool> bc_is_reflective;
     SECTION("Non-reflective")
@@ -193,8 +193,8 @@ TEST_CASE("PhysicsBasedPreconditioner::assemblePressureMatrix satisfies the Robe
     int global_ni = 16, global_nj = 16, global_nk = 16;
 
     // Initialise problem
-    DirectionalArray<BoundaryConditions> global_bcs;
-    global_bcs.fill(BoundaryConditions::PERIODIC);
+    DirectionalArray<GhostBoundaryConditions> global_bcs;
+    global_bcs.fill(GhostBoundaryConditions::PERIODIC);
     DirectionalArray<bool> bc_is_reflective;
     bc_is_reflective.fill(false);
 

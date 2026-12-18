@@ -33,12 +33,12 @@ class MpiTest
      */
     MpiTest() :
         m_global_domain_slab({0, 0, 0}, {30, 40, 30}),
-        m_global_bcs({BoundaryConditions::ZERO_VALUE,
-                      BoundaryConditions::ZERO_VALUE,
-                      BoundaryConditions::PERIODIC,
-                      BoundaryConditions::PERIODIC,
-                      BoundaryConditions::ZERO_DERIVATIVE,
-                      BoundaryConditions::ZERO_DERIVATIVE}),
+        m_global_bcs({GhostBoundaryConditions::ZERO_VALUE,
+                      GhostBoundaryConditions::ZERO_VALUE,
+                      GhostBoundaryConditions::PERIODIC,
+                      GhostBoundaryConditions::PERIODIC,
+                      GhostBoundaryConditions::ZERO_DERIVATIVE,
+                      GhostBoundaryConditions::ZERO_DERIVATIVE}),
         m_dimensions(createCartesianDimensions()),
         m_cartesian_communicator(createCartesianTopology(m_dimensions, m_global_bcs)),
         m_cartesian_coordinates(cartesianCoordinates(m_cartesian_communicator)),
@@ -62,21 +62,21 @@ class MpiTest
      * @brief Create a cartesian topology from all ranks within MPI_COMM_WORLD
      */
     static MPI_Comm createCartesianTopology(const std::array<int, 3>& dimensions,
-                                            const DirectionalArray<BoundaryConditions>& global_bcs)
+                                            const DirectionalArray<GhostBoundaryConditions>& global_bcs)
     {
         int num_ranks;
         MPI_Comm_size(MPI_COMM_WORLD, &num_ranks);
 
         for (int axis = 0; axis < 6; axis += 2)
         {
-            if (global_bcs[axis] != global_bcs[axis + 1] and
-                (global_bcs[axis] == BoundaryConditions::PERIODIC || global_bcs[axis + 1] == BoundaryConditions::PERIODIC))
+            if (global_bcs[axis] != global_bcs[axis + 1] and (global_bcs[axis] == GhostBoundaryConditions::PERIODIC ||
+                                                              global_bcs[axis + 1] == GhostBoundaryConditions::PERIODIC))
                 throw std::invalid_argument("Both sides of a periodic boundary must be periodic");
         }
 
         std::array<int, 3> periods;
         for (int axis = 0; axis < 3; axis++)
-            periods[axis] = (int)(global_bcs.get(axis, Direction::NEGATIVE) == BoundaryConditions::PERIODIC);
+            periods[axis] = (int)(global_bcs.get(axis, Direction::NEGATIVE) == GhostBoundaryConditions::PERIODIC);
 
         MPI_Comm cartesian_communicator;
         MPI_Cart_create(MPI_COMM_WORLD, 3, dimensions.data(), periods.data(), false, &cartesian_communicator);
@@ -136,7 +136,7 @@ class MpiTest
     /// @brief The global domain slab
     const Slab m_global_domain_slab;
     /// @brief Global boundary conditions.
-    const DirectionalArray<BoundaryConditions> m_global_bcs;
+    const DirectionalArray<GhostBoundaryConditions> m_global_bcs;
     /// @brief The dimensions of cartesian MPI topology
     const std::array<int, 3> m_dimensions;
     /// @brief The cartesian communicator.

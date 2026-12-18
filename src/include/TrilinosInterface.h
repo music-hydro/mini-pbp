@@ -51,7 +51,7 @@ class TrilinosInterface
                                                   const int j,
                                                   const int k,
                                                   const Slab& local_domain,
-                                                  const DirectionalArray<BoundaryConditions> local_bcs) const;
+                                                  const DirectionalArray<GhostBoundaryConditions> local_bcs) const;
 
     /**
      * @brief Get a read-only version of the pressure matrix to be sent to the solver.

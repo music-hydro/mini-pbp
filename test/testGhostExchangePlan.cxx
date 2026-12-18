@@ -19,13 +19,13 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan::neighbourCellPosition returns the 
     for (unsigned int axis = 0; axis < 3; ++axis)
         global_end[axis] = global_start[axis] + 2 * m_dimensions[axis];
     Slab global_slab(global_start, global_end);
-    DirectionalArray<BoundaryConditions> global_bcs {
-        {BoundaryConditions::ZERO_DERIVATIVE,
-         BoundaryConditions::ZERO_DERIVATIVE,
-         BoundaryConditions::PERIODIC,
-         BoundaryConditions::PERIODIC,
-         BoundaryConditions::ZERO_VALUE,
-         BoundaryConditions::ZERO_VALUE}
+    DirectionalArray<GhostBoundaryConditions> global_bcs {
+        {GhostBoundaryConditions::ZERO_DERIVATIVE,
+         GhostBoundaryConditions::ZERO_DERIVATIVE,
+         GhostBoundaryConditions::PERIODIC,
+         GhostBoundaryConditions::PERIODIC,
+         GhostBoundaryConditions::ZERO_VALUE,
+         GhostBoundaryConditions::ZERO_VALUE}
     };
     GhostExchangePlan my_plan(global_slab, global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
     Slab local_domain = my_plan.localDomain();
@@ -59,7 +59,7 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan::neighbourCellPosition returns the 
                 // If we're at an inner boundary, set the expected index one step in the current direction
                 expected[axis] = direction == Direction::NEGATIVE ? local_domain.start(axis) - 1 : local_domain.end(axis);
             }
-            else if (global_bcs.get(axis, direction) == BoundaryConditions::PERIODIC)
+            else if (global_bcs.get(axis, direction) == GhostBoundaryConditions::PERIODIC)
             {
                 // If we're at a periodic boundary, set the expected index to the index at the opposite global boundary
                 expected[axis] = direction == Direction::NEGATIVE ? global_slab.end(axis) - 1 : global_slab.start(axis);
@@ -90,20 +90,20 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Constructor throws for boundary wit
     for (unsigned int axis = 0; axis < 3; ++axis)
         global_end[axis] = 2 * m_dimensions[axis];
     Slab global_slab({0, 0, 0}, global_end);
-    DirectionalArray<BoundaryConditions> global_bcs {
-        {BoundaryConditions::ZERO_DERIVATIVE,
-         BoundaryConditions::ZERO_DERIVATIVE,
-         BoundaryConditions::PERIODIC,
-         BoundaryConditions::PERIODIC,
-         BoundaryConditions::ZERO_VALUE,
-         BoundaryConditions::ZERO_VALUE}
+    DirectionalArray<GhostBoundaryConditions> global_bcs {
+        {GhostBoundaryConditions::ZERO_DERIVATIVE,
+         GhostBoundaryConditions::ZERO_DERIVATIVE,
+         GhostBoundaryConditions::PERIODIC,
+         GhostBoundaryConditions::PERIODIC,
+         GhostBoundaryConditions::ZERO_VALUE,
+         GhostBoundaryConditions::ZERO_VALUE}
     };
     GhostExchangePlan my_plan(global_slab, global_bcs, m_neighbours, m_dimensions, m_cartesian_communicator);
 
     // Test one axis at a time
     for (unsigned int axis = 0; axis < 3; ++axis)
     {
-        global_bcs.fill(BoundaryConditions::PERIODIC);
+        global_bcs.fill(GhostBoundaryConditions::PERIODIC);
         expected_error_message = "No neighbour found at periodic boundary";
         // The first error will come from the -ve ith direction. Therefore, the error message depends on
         // the valid neighbours in that direction. I.e. if the valid neighbours exists, the local boundary
@@ -114,7 +114,7 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Constructor throws for boundary wit
 
     SECTION("INNER boundary without neighbour")
     {
-        global_bcs.fill(BoundaryConditions::INNER);
+        global_bcs.fill(GhostBoundaryConditions::INNER);
         expected_error_message = "No neighbour found at inner boundary";
     }
 
@@ -125,8 +125,8 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Constructor throws for boundary wit
 
 TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Verify local domain and bcs are correct")
 {
-    DirectionalArray<BoundaryConditions> global_bcs;
-    global_bcs.fill(BoundaryConditions::ZERO_DERIVATIVE);
+    DirectionalArray<GhostBoundaryConditions> global_bcs;
+    global_bcs.fill(GhostBoundaryConditions::ZERO_DERIVATIVE);
 
     // No divisible by 8 to allow testing where the remainder is placed.
     Slab global_domain({0, 0, 0}, {31, 41, 31});
@@ -139,7 +139,7 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Verify local domain and bcs are cor
 
     std::array<int, 3> expected_start;
     std::array<int, 3> expected_end;
-    DirectionalArray<BoundaryConditions> expected_local_bcs = global_bcs;
+    DirectionalArray<GhostBoundaryConditions> expected_local_bcs = global_bcs;
     if (num_ranks == 1)
     {
         expected_start = global_domain.start();
@@ -154,29 +154,29 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Verify local domain and bcs are cor
         {
             expected_start                                 = {0, 0, 0};
             expected_end                                   = {15, 20, 31};
-            expected_local_bcs.get(0, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::POSITIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 1)
         {
             expected_start                                 = {0, 20, 0};
             expected_end                                   = {15, 41, 31};
-            expected_local_bcs.get(0, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::NEGATIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 2)
         {
             expected_start                                 = {15, 0, 0};
             expected_end                                   = {31, 20, 31};
-            expected_local_bcs.get(0, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::POSITIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 3)
         {
             expected_start                                 = {15, 20, 0};
             expected_end                                   = {31, 41, 31};
-            expected_local_bcs.get(0, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::NEGATIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
         }
     }
 
@@ -187,65 +187,65 @@ TEST_CASE_METHOD(MpiTest, "GhostExchangePlan Verify local domain and bcs are cor
         {
             expected_start                                 = {0, 0, 0};
             expected_end                                   = {15, 20, 15};
-            expected_local_bcs.get(0, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(2, Direction::POSITIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(2, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 1)
         {
             expected_start                                 = {0, 0, 15};
             expected_end                                   = {15, 20, 31};
-            expected_local_bcs.get(0, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(2, Direction::NEGATIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(2, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 2)
         {
             expected_start                                 = {0, 20, 0};
             expected_end                                   = {15, 41, 15};
-            expected_local_bcs.get(0, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(2, Direction::POSITIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(2, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 3)
         {
             expected_start                                 = {0, 20, 15};
             expected_end                                   = {15, 41, 31};
-            expected_local_bcs.get(0, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(2, Direction::NEGATIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(2, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 4)
         {
             expected_start                                 = {15, 0, 0};
             expected_end                                   = {31, 20, 15};
-            expected_local_bcs.get(0, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(2, Direction::POSITIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(2, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 5)
         {
             expected_start                                 = {15, 0, 15};
             expected_end                                   = {31, 20, 31};
-            expected_local_bcs.get(0, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::POSITIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(2, Direction::NEGATIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(2, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 6)
         {
             expected_start                                 = {15, 20, 0};
             expected_end                                   = {31, 41, 15};
-            expected_local_bcs.get(0, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(2, Direction::POSITIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(2, Direction::POSITIVE) = GhostBoundaryConditions::INNER;
         }
         else if (rank == 7)
         {
             expected_start                                 = {15, 20, 15};
             expected_end                                   = {31, 41, 31};
-            expected_local_bcs.get(0, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(1, Direction::NEGATIVE) = BoundaryConditions::INNER;
-            expected_local_bcs.get(2, Direction::NEGATIVE) = BoundaryConditions::INNER;
+            expected_local_bcs.get(0, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(1, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
+            expected_local_bcs.get(2, Direction::NEGATIVE) = GhostBoundaryConditions::INNER;
         }
     }
 
