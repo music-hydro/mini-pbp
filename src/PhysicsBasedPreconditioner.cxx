@@ -2,6 +2,7 @@
 
 #include "Array3D.h"
 #include "Array3DWithGhosts.h"
+#include "DirectionalArray.h"
 #include "Slab.h"
 #include <stdexcept>
 #include <string>

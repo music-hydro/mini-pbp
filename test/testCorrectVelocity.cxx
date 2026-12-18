@@ -88,12 +88,12 @@ TEST_CASE(
 
     const std::array<int, 3> cell_counts = {8, 8, 16};
     Slab global_domain({0, 0, 0}, cell_counts);
-    const DirectionalArray<BoundaryConditions> global_bcs = {BoundaryConditions::ZERO_DERIVATIVE,
-                                                             BoundaryConditions::ZERO_DERIVATIVE,
-                                                             BoundaryConditions::PERIODIC,
-                                                             BoundaryConditions::PERIODIC,
-                                                             BoundaryConditions::ZERO_DERIVATIVE,
-                                                             BoundaryConditions::ZERO_DERIVATIVE};
+    const DirectionalArray<GhostBoundaryConditions> global_bcs = {GhostBoundaryConditions::EVEN_PARITY,
+                                                                  GhostBoundaryConditions::EVEN_PARITY,
+                                                                  GhostBoundaryConditions::PERIODIC,
+                                                                  GhostBoundaryConditions::PERIODIC,
+                                                                  GhostBoundaryConditions::EVEN_PARITY,
+                                                                  GhostBoundaryConditions::EVEN_PARITY};
 
     std::array<int, 3> dims = MpiTest::createCartesianDimensions();
     MPI_Comm communicator   = MpiTest::createCartesianTopology(dims, global_bcs);
@@ -184,8 +184,8 @@ TEST_CASE("PhysicsBasedPreconditioner::correctVelocity")
                        &neighbours.get(axis, Direction::NEGATIVE),
                        &neighbours.get(axis, Direction::POSITIVE));
     }
-    DirectionalArray<BoundaryConditions> global_bcs;
-    global_bcs.fill(BoundaryConditions::PERIODIC);
+    DirectionalArray<GhostBoundaryConditions> global_bcs;
+    global_bcs.fill(GhostBoundaryConditions::PERIODIC);
 
     GhostExchangePlan plan(global_domain, global_bcs, neighbours, dims, cartesian_communicator);
 

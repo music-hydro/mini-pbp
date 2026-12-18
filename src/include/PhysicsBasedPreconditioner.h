@@ -7,6 +7,9 @@
 #ifndef PhysicsBasedPreconditioner_H
 #define PhysicsBasedPreconditioner_H
 
+#include "Array3D.h"
+#include "Array3DWithGhosts.h"
+#include "DirectionalArray.h"
 #include "GhostExchangePlan.h"
 #include "PackedVariables.h"
 
@@ -58,8 +61,8 @@ class PhysicsBasedPreconditioner
     /**
      * @brief Reconstruct the density delta for the next timestep after preconditioning.
      *
-     * @param[in] delta_pressure - 3D View of the pressure delta.
-     * @param[in] delta_energy - 3D View of the energy delta.
+     * @param[in]  delta_pressure - 3D View of the pressure delta.
+     * @param[in]  delta_energy - 3D View of the energy delta.
      * @param[out] delta_rho - 3D view of the density delta to be calculated.
      */
     void reconstructDensityDelta(const Array3D<double>& delta_pressure,
@@ -110,6 +113,18 @@ class PhysicsBasedPreconditioner
      * @param[out] delta_velocities - Packed view of velocity deltas to be corrected.
      */
     void correctVelocity(Array3DWithGhosts<double>& delta_pressure, PackedVariables& delta_velocities);
+
+    /**
+     * @brief Getter for this problems timestep
+     */
+    const double dt() const
+    { return m_dt; }
+
+    /**
+     * @brief Getter for the number of dimensions within this problem
+     */
+    const unsigned int ndim() const
+    { return m_ndim; }
 
     /**
      * @brief Getter for the number of packed variables in the solution
@@ -171,8 +186,17 @@ class PhysicsBasedPreconditioner
     static unsigned int n_dPdenergy()
     { return m_n_dPdenergy; }
 
+    /**
+     * @brief Getter for the packed solution array
+     */
     PackedVariablesWithGhosts solution() const
     { return m_solution; }
+
+    /**
+     * @brief Getter for the squared sound speed
+     */
+    Array3D<double> squaredSoundSpeed() const
+    { return m_squared_sound_speed; }
 
   private:
     /**
@@ -181,7 +205,6 @@ class PhysicsBasedPreconditioner
      * @details For now this is set using some data from MUSIC (should be calculated instead)
      */
     void calculateSquaredSoundSpeed();
-
 
     /// @brief The number of dimensions (2 or 3).
     const unsigned int m_ndim;
@@ -204,8 +227,8 @@ class PhysicsBasedPreconditioner
     /// @brief The number of packed variables that must be present in the solution gradients
     static const unsigned int m_num_sol_dPd_vars = 2;
     /// Indices for each variable
-    static const unsigned int m_n_rho       = 0;
-    static const unsigned int m_n_pressure  = 1;
+    static const unsigned int m_n_pressure  = 0;
+    static const unsigned int m_n_rho       = 1;
     static const unsigned int m_n_energy    = 2;
     static const unsigned int m_n_vel_i     = 3;
     static const unsigned int m_n_vel_j     = 4;

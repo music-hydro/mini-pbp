@@ -11,6 +11,7 @@
 
 #include "DirectionalArray.h"
 #include "MpiTest.cxx"
+#include <mpi.h>
 
 class GhostExchangePlanTest : public MpiTest
 {
@@ -24,8 +25,8 @@ class GhostExchangePlanTest : public MpiTest
     static GhostExchangePlan arbitraryPlan(const Slab& global_domain)
     {
         // The plan shouldn't matter here
-        DirectionalArray<BoundaryConditions> bcs;
-        bcs.fill(BoundaryConditions::INNER);
+        DirectionalArray<GhostBoundaryConditions> bcs;
+        bcs.fill(GhostBoundaryConditions::INNER);
         DirectionalArray<int> neighbours;
         neighbours.fill(0);
         // Equivalent to one rank
@@ -49,8 +50,8 @@ class GhostExchangePlanTest : public MpiTest
      */
     static GhostExchangePlan periodicPlan(const Slab& global_domain)
     {
-        DirectionalArray<BoundaryConditions> global_bcs;
-        global_bcs.fill(BoundaryConditions::PERIODIC);
+        DirectionalArray<GhostBoundaryConditions> global_bcs;
+        global_bcs.fill(GhostBoundaryConditions::PERIODIC);
         std::array<int, 3> communicator_dimensions(createCartesianDimensions());
         MPI_Comm communicator(createCartesianTopology(communicator_dimensions, global_bcs));
         DirectionalArray<int> nghbrs(neighbours(communicator));
