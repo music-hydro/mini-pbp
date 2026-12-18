@@ -57,6 +57,23 @@ class BasePackedVariables
     }
 
     /**
+     * @brief Construct a view of a contiguous subset of a parent packed array.
+     *
+     * @param parent - The packed array containing the variables to wrap.
+     * @param first_variable - The index of the first variable in the subset.
+     * @param num_variables - The number of variables in the subset.
+     */
+    BasePackedVariables(const BasePackedVariables& parent, const unsigned int first_variable, const unsigned int num_variables) :
+        m_data_origin(subsetDataOrigin(parent, first_variable, num_variables)),
+        m_ni(parent.m_ni),
+        m_nj(parent.m_nj),
+        m_nk(parent.m_nk),
+        m_num_variables(num_variables),
+        m_total_data_size(m_ni * m_nj * m_nk * num_variables)
+    {
+    }
+
+    /**
      * @brief Return the full 3D array view for a chosen variable
      *
      * @param variable_index - The variable whose 3D array is to be extracted.
@@ -117,6 +134,29 @@ class BasePackedVariables
 
   private:
     /**
+     * @brief Get a the origin of the a contiguous subset of a parent packed array.
+     *
+     * @param[in] parent - The parent packed array to extract the origin from.
+     * @param[in] first_variable - The first variable of the parent to be included.
+     * @param[in] num_variables - The number of variables to be included in the child.
+     *
+     * @throws std::invalid_argument if first_variable or num_variables are out of range.
+     *
+     * @returns A pointer to the origin of the contiguous array subset.
+     */
+    static double*
+        subsetDataOrigin(const BasePackedVariables& parent, const unsigned int first_variable, const unsigned int num_variables)
+    {
+        if (first_variable >= parent.m_num_variables || num_variables > parent.m_num_variables - first_variable)
+            throw std::invalid_argument("Requested packed variable subset is out of range");
+        if (num_variables == 0) throw std::invalid_argument("Subset cannot be empty");
+
+        const size_t domain_size = static_cast<size_t>(parent.m_ni) * parent.m_nj * parent.m_nk;
+        const size_t offset      = static_cast<size_t>(first_variable) * domain_size;
+        return offset == 0 ? parent.m_data_origin : parent.m_data_origin + offset;
+    }
+
+    /**
      * @brief Fills the vector of 3D array views of the 1D contiguous array.
      */
     virtual void populatePackedArrays() = 0;
@@ -135,7 +175,7 @@ class BasePackedVariables
 /**
  * @class PackedVariablesWithGhosts
  *
- * @brief A class for storing packed variable arrays with ghost arrays.
+ * @brief A class for storing packed variable arrays with ghosts.
  */
 class PackedVariablesWithGhosts : public BasePackedVariables<Array3DWithGhosts<double>>
 {
@@ -156,6 +196,20 @@ class PackedVariablesWithGhosts : public BasePackedVariables<Array3DWithGhosts<d
                               std::shared_ptr<const GhostExchangePlan> plan) :
         BasePackedVariables<Array3DWithGhosts<double>>(packed_variables_1D, ni, nj, nk),
         m_plan(plan)
+    { populatePackedArrays(); }
+
+    /**
+     * @brief Construct a view of a contiguous subset of a parent packed array.
+     *
+     * @param parent - The packed array containing the variables to wrap.
+     * @param first_variable - The index of the first variable in the subset.
+     * @param num_variables - The number of variables in the subset.
+     */
+    PackedVariablesWithGhosts(const PackedVariablesWithGhosts& parent,
+                              const unsigned int first_variable,
+                              const unsigned int num_variables) :
+        BasePackedVariables<Array3DWithGhosts<double>>(parent, first_variable, num_variables),
+        m_plan(parent.m_plan)
     { populatePackedArrays(); }
 
   private:
@@ -181,7 +235,7 @@ class PackedVariablesWithGhosts : public BasePackedVariables<Array3DWithGhosts<d
 /**
  * @class PackedVariables
  *
- * @brief A class for storing packed variable arrays without ghost arrays.
+ * @brief A class for storing packed variable arrays without ghosts.
  */
 class PackedVariables : public BasePackedVariables<Array3D<double>>
 {
@@ -194,6 +248,17 @@ class PackedVariables : public BasePackedVariables<Array3D<double>>
                     const unsigned int nj,
                     const unsigned int nk) :
         BasePackedVariables<Array3D<double>>(packed_variables_1D, ni, nj, nk)
+    { populatePackedArrays(); }
+
+    /**
+     * @brief Construct a view of a contiguous subset of a parent packed array.
+     *
+     * @param parent - The packed array containing the variables to wrap.
+     * @param first_variable - The index of the first variable in the subset.
+     * @param num_variables - The number of variables in the subset.
+     */
+    PackedVariables(const PackedVariables& parent, const unsigned int first_variable, const unsigned int num_variables) :
+        BasePackedVariables<Array3D<double>>(parent, first_variable, num_variables)
     { populatePackedArrays(); }
 
     /**

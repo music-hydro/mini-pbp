@@ -48,6 +48,7 @@ set(MULTI_RANK_TEST_FILES
     "${PROJ_TEST_DIR}/testConservedToPrimitive.cxx"
     "${PROJ_TEST_DIR}/testCorrectVelocity.cxx"
     "${PROJ_TEST_DIR}/testGhostExchangePlan.cxx"
+    "${PROJ_TEST_DIR}/testPostSolve.cxx"
     "${PROJ_TEST_DIR}/testAssembleMatrix.cxx"
     "${PROJ_TEST_DIR}/testNeighbourLinkWeights.cxx"
 )
